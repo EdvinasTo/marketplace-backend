@@ -1,0 +1,65 @@
+package main
+
+import (
+	"log"
+	"log/slog"
+	"os"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
+
+	"github.com/EdvinasTo/marketplace-backend/internal/platform/database"
+)
+
+func main() {
+	if err := godotenv.Load(); err != nil {
+		log.Println("No .env file found; using environment variables")
+	}
+
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+
+	db, err := database.Connect(os.Getenv("DATABASE_URL"))
+	if err != nil {
+		logger.Error("Database connection failed", "error", err)
+		os.Exit(1)
+	}
+
+	_ = db
+
+	router := gin.New()
+	router.Use(gin.Logger(), gin.Recovery())
+
+	router.Use(cors.New(cors.Config{
+		AllowOrigins: []string{
+			os.Getenv("FRONTEND_URL"),
+		},
+		AllowMethods: []string{
+			"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
+		},
+		AllowHeaders: []string{
+			"Origin", "Content-Type", "Accept",
+		},
+		AllowCredentials: true,
+	}))
+
+	api := router.Group("/api/v1")
+
+	api.GET("/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"status": "ok",
+		})
+	})
+
+	port := os.Getenv("APP_PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	logger.Info("Starting server", "port", port)
+
+	if err := router.Run(":" + port); err != nil {
+		logger.Error("Server failed", "error", err)
+		os.Exit(1)
+	}
+}
