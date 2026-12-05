@@ -9,7 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 
+	"github.com/EdvinasTo/marketplace-backend/internal/auth"
 	"github.com/EdvinasTo/marketplace-backend/internal/platform/database"
+	"github.com/EdvinasTo/marketplace-backend/internal/user"
 )
 
 func main() {
@@ -25,7 +27,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	_ = db
+	authHandler := auth.NewHandler(auth.NewService(user.NewRepository(db)))
 
 	router := gin.New()
 	router.Use(gin.Logger(), gin.Recovery())
@@ -44,6 +46,7 @@ func main() {
 	}))
 
 	api := router.Group("/api/v1")
+	api.POST("/auth/register", authHandler.Register)
 
 	api.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{

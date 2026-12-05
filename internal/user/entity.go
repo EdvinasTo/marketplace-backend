@@ -10,7 +10,3 @@ type User struct {
 	PasswordHash string    `gorm:"not null" json:"-"`
 	CreatedAt    time.Time `gorm:"not null;autoCreateTime" json:"created_at"`
 }
-
-func (User) TableName() string {
-	return "users"
-}
