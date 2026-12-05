@@ -27,8 +27,9 @@ func main() {
 		os.Exit(1)
 	}
 
+	userRepository := user.NewRepository(db)
 	authHandler := auth.NewHandler(auth.NewService(
-		user.NewRepository(db),
+		userRepository,
 		os.Getenv("JWT_SECRET"),
 	))
 
@@ -51,6 +52,7 @@ func main() {
 	api := router.Group("/api/v1")
 	api.POST("/auth/register", authHandler.Register)
 	api.POST("/auth/login", authHandler.Login)
+	api.GET("/auth/me", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), authHandler.Me)
 
 	api.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{

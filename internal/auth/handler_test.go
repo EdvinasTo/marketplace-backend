@@ -167,7 +167,6 @@ func TestLoginReturnsSignedTokenAndLowercasesEmailLookup(t *testing.T) {
 		)
 	}
 
-	// Decode the JSON response.
 	var authResponse dto.AuthResponse
 
 	if err := json.Unmarshal(response.Body.Bytes(), &authResponse); err != nil {
@@ -178,7 +177,6 @@ func TestLoginReturnsSignedTokenAndLowercasesEmailLookup(t *testing.T) {
 		t.Fatal("expected JWT token in response")
 	}
 
-	// Verify the JWT signature and claims.
 	claims := verifyTestJWT(t, authResponse.Token, testJWTSecret)
 
 	if claims.Subject != "user-123" {

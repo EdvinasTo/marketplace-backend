@@ -33,6 +33,18 @@ func (m *memoryUsers) FindByEmail(
 	return m.byEmail[email], nil
 }
 
+func (m *memoryUsers) FindByID(
+	_ context.Context,
+	id string,
+) (*user.User, error) {
+	for _, account := range m.byEmail {
+		if account.ID == id {
+			return account, nil
+		}
+	}
+	return nil, nil
+}
+
 func (m *memoryUsers) Create(
 	_ context.Context,
 	savedUser *user.User,

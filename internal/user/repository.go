@@ -11,7 +11,6 @@ import (
 
 var ErrEmailAlreadyExists = errors.New("email already exists")
 
-// Repository owns user persistence and email lookups.
 type Repository struct {
 	db *gorm.DB
 }
@@ -28,6 +27,18 @@ func (r *Repository) FindByEmail(ctx context.Context, email string) (*User, erro
 	}
 	if err != nil {
 		return nil, fmt.Errorf("find user by email: %w", err)
+	}
+	return &result, nil
+}
+
+func (r *Repository) FindByID(ctx context.Context, id string) (*User, error) {
+	var result User
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&result).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find user by ID: %w", err)
 	}
 	return &result, nil
 }

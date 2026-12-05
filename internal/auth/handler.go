@@ -13,6 +13,7 @@ import (
 type authService interface {
 	Register(ctx context.Context, email, password string) (string, error)
 	Login(ctx context.Context, email, password string) (string, error)
+	GetCurrentUser(ctx context.Context, userID string) (*user.User, error)
 }
 
 type Handler struct {
@@ -62,5 +63,42 @@ func (h *Handler) Login(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, dto.AuthResponse{
 		Token: response,
+	})
+}
+
+func (h *Handler) Me(c *gin.Context) {
+	userID, ok := c.Get(currentUserContextKey)
+	if !ok {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
+	subject, ok := userID.(string)
+
+	if !ok {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+	account, err := h.service.GetCurrentUser(c.Request.Context(), subject)
+
+	if err != nil {
+		if errors.Is(err, ErrUserNotFound) {
+			c.Status(http.StatusNotFound)
+			return
+		}
+
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+
+	displayID := account.ID
+
+	if len(displayID) > 13 {
+		displayID = displayID[:13]
+	}
+	c.JSON(http.StatusOK, dto.MeResponse{
+		UserID:      account.ID,
+		Email:       account.Email,
+		DisplayName: "enebian_" + displayID,
 	})
 }

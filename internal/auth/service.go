@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -9,8 +10,11 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+var ErrUserNotFound = errors.New("user not found")
+
 type userRepository interface {
 	FindByEmail(context.Context, string) (*user.User, error)
+	FindByID(context.Context, string) (*user.User, error)
 	Create(context.Context, *user.User) error
 }
 
@@ -73,4 +77,20 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 		return "", ErrInvalidCredentials
 	}
 	return s.tokens.create(account.ID)
+}
+
+func (s *Service) GetCurrentUser(
+	ctx context.Context,
+	userID string,
+) (*user.User, error) {
+	account, err := s.users.FindByID(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("get current user: %w", err)
+	}
+
+	if account == nil {
+		return nil, ErrUserNotFound
+	}
+
+	return account, nil
 }

@@ -41,3 +41,23 @@ Added tests for token response and signature/expiration, lowercased login lookup
 Changed registration and login success responses to contain only the raw JWT string. The token carries `userId`, `expiresIn` (3600), `tokenType` (`Bearer`), and standard `sub`, `iat`, and `exp` claims. Moved token claims, secret validation, HS256 signing, and the 60-minute lifetime into `internal/auth/token.go`, using `github.com/golang-jwt/jwt/v5` v5.3.1. Updated tests to parse and verify the JWT and to assert the successful response body is the token itself.
 
 `gofmt` and `git diff --check` completed. `go test ./...` remains blocked because the configured Go 1.26.10 toolchain download fails with access denied; the installed Go 1.25.3 is below the project's dependency requirement.
+
+## User prompt (current authenticated user endpoint)
+
+> create GET /api/v1/auth/me endpoint to return this user data: userId, email and display_name which will be concatenated string with enebian_ and first 13 characters of the userId. create middleware to return user data from jwt token's sub. if there is no user with appropriate sub return not found with empty body. if token is expired, invalid or missing return unauthorized. if it's successful return the response body and http status ok. for middleware create a separate file middleware.go. additionally create tests to address these edge cases: missing sub, invalid sub, expired sub, sub with no current user in db, valid sub
+
+## Codex response
+
+Added `GET /api/v1/auth/me`, a `MeResponse` DTO, and JWT authentication middleware in `internal/auth/middleware.go`. The middleware validates the bearer token, signature and expiration; rejects missing or non-UUID subjects with 401; and loads the user using the subject. A valid token with no matching database user returns 404 with an empty body. Successful requests return HTTP 200 with the user ID, email, and `display_name` formed from `enebian_` plus the first 13 ID characters. Added the user repository lookup by ID and tests for missing token, missing/invalid/expired subjects, a deleted user, and a valid user.
+
+`gofmt` and `git diff --check` completed. `go test ./...` could not run because Go 1.26.10 toolchain download failed with access denied.
+
+## User prompt (middleware and current-user service refactor)
+
+> I would like you to do a few corrections in middleware: remove user repository dependecy, validate JWT using existing token.go functionality, validate sub as uuid using google/uuid instead of regexp. in service.go add GetCurrentUser function which should call userRepository.FindById
+
+## Codex response
+
+Removed the repository dependency from `AuthMiddleware`. It now validates bearer tokens through the existing token service, parses the JWT subject with `google/uuid`, and stores the subject in Gin context. Added `Service.GetCurrentUser`, which calls `userRepository.FindById`; the `/me` handler uses it to return the user or a 404 with an empty body if the user no longer exists. Renamed the repository lookup method to `FindById`, updated router wiring and tests, and added `google/uuid` v1.6.0.
+
+`gofmt` and `git diff --check` completed. I did not run tests in this correction pass.
