@@ -44,6 +44,7 @@ func (m *memoryUsers) Create(
 	if savedUser.Email == "" || savedUser.PasswordHash == "" {
 		return errors.New("required user data missing")
 	}
+	savedUser.ID = "user-123"
 
 	m.byEmail[savedUser.Email] = savedUser
 
@@ -52,9 +53,9 @@ func (m *memoryUsers) Create(
 
 func TestRegisterCreatesUserWithBcryptHash(t *testing.T) {
 	repo := newMemoryUsers()
-	service := NewService(repo)
+	service := NewService(repo, testJWTSecret)
 
-	err := service.Register(
+	_, err := service.Register(
 		context.Background(),
 		testMixedCaseEmail,
 		testPassword,
@@ -99,9 +100,9 @@ func TestRegisterRejectsInvalidEmails(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			service := NewService(newMemoryUsers())
+			service := NewService(newMemoryUsers(), testJWTSecret)
 
-			err := service.Register(
+			_, err := service.Register(
 				context.Background(),
 				test.email,
 				testPassword,
@@ -143,9 +144,9 @@ func TestRegisterRejectsInvalidPasswords(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			service := NewService(newMemoryUsers())
+			service := NewService(newMemoryUsers(), testJWTSecret)
 
-			err := service.Register(
+			_, err := service.Register(
 				context.Background(),
 				testEmail,
 				test.password,
@@ -160,9 +161,9 @@ func TestRegisterRejectsInvalidPasswords(t *testing.T) {
 
 func TestRegisterRejectsDuplicateEmail(t *testing.T) {
 	repo := newMemoryUsers()
-	service := NewService(repo)
+	service := NewService(repo, testJWTSecret)
 
-	err := service.Register(
+	_, err := service.Register(
 		context.Background(),
 		testEmail,
 		testPassword,
@@ -172,7 +173,7 @@ func TestRegisterRejectsDuplicateEmail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = service.Register(
+	_, err = service.Register(
 		context.Background(),
 		strings.ToUpper(testEmail),
 		testPassword,

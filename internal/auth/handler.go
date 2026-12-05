@@ -10,23 +10,25 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-type registrationService interface {
-	Register(ctx context.Context, email, password string) error
+type authService interface {
+	Register(ctx context.Context, email, password string) (string, error)
+	Login(ctx context.Context, email, password string) (string, error)
 }
 
 type Handler struct {
-	service registrationService
+	service authService
 }
 
-func NewHandler(service registrationService) *Handler { return &Handler{service: service} }
+func NewHandler(service authService) *Handler { return &Handler{service: service} }
 
 func (h *Handler) Register(c *gin.Context) {
-	var request dto.RegisterRequest
+	var request dto.AuthRequest
 	if err := c.ShouldBindJSON(&request); err != nil {
 		c.Status(http.StatusBadRequest)
 		return
 	}
-	if err := h.service.Register(c.Request.Context(), request.Email, request.Password); err != nil {
+	response, err := h.service.Register(c.Request.Context(), request.Email, request.Password)
+	if err != nil {
 		switch {
 		case errors.Is(err, ErrInvalidEmail), errors.Is(err, ErrInvalidPassword):
 			c.Status(http.StatusBadRequest)
@@ -37,5 +39,28 @@ func (h *Handler) Register(c *gin.Context) {
 		}
 		return
 	}
-	c.Status(http.StatusCreated)
+	c.JSON(http.StatusCreated, dto.AuthResponse{
+		Token: response,
+	})
+}
+
+func (h *Handler) Login(c *gin.Context) {
+	var request dto.AuthRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": ErrInvalidCredentials.Error()})
+		return
+	}
+
+	response, err := h.service.Login(c.Request.Context(), request.Email, request.Password)
+	if err != nil {
+		if errors.Is(err, ErrInvalidCredentials) {
+			c.JSON(http.StatusBadRequest, gin.H{"message": ErrInvalidCredentials.Error()})
+			return
+		}
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+	c.JSON(http.StatusOK, dto.AuthResponse{
+		Token: response,
+	})
 }

@@ -3,13 +3,15 @@ package auth
 import (
 	"errors"
 	"net/mail"
+	"strings"
 	"unicode"
 	"unicode/utf8"
 )
 
 var (
-	ErrInvalidEmail    = errors.New("invalid email")
-	ErrInvalidPassword = errors.New("invalid password")
+	ErrInvalidEmail       = errors.New("invalid email")
+	ErrInvalidPassword    = errors.New("invalid password")
+	ErrInvalidCredentials = errors.New("invalid email or password")
 )
 
 func validateEmail(email string) error {
@@ -25,7 +27,15 @@ func validateEmail(email string) error {
 	return nil
 }
 
-func validatePassword(password string) error {
+func validateLoginEmail(email string) error {
+	if strings.IndexFunc(email, unicode.IsSpace) >= 0 {
+		return ErrInvalidEmail
+	}
+
+	return validateEmail(email)
+}
+
+func validateRegistrationPassword(password string) error {
 	length := utf8.RuneCountInString(password)
 
 	if length < 8 || length > 64 || len(password) > 72 {
@@ -46,6 +56,16 @@ func validatePassword(password string) error {
 	}
 
 	if !hasUppercase || !hasDigit || !hasSpecial {
+		return ErrInvalidPassword
+	}
+
+	return nil
+}
+
+func validateLoginPassword(password string) error {
+	length := utf8.RuneCountInString(password)
+
+	if length < 8 || length > 64 || len(password) > 72 {
 		return ErrInvalidPassword
 	}
 
