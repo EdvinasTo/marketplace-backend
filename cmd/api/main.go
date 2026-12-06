@@ -11,6 +11,7 @@ import (
 
 	"github.com/EdvinasTo/marketplace-backend/internal/auth"
 	"github.com/EdvinasTo/marketplace-backend/internal/platform/database"
+	"github.com/EdvinasTo/marketplace-backend/internal/promotions"
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
 )
 
@@ -28,6 +29,7 @@ func main() {
 	}
 
 	userRepository := user.NewRepository(db)
+	promotionHandler := promotions.NewHandler(promotions.NewService(promotions.NewRepository(db)))
 	authHandler := auth.NewHandler(auth.NewService(
 		userRepository,
 		os.Getenv("JWT_SECRET"),
@@ -53,6 +55,7 @@ func main() {
 	api.POST("/auth/register", authHandler.Register)
 	api.POST("/auth/login", authHandler.Login)
 	api.GET("/auth/me", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), authHandler.Me)
+	api.GET("/promotions", promotionHandler.List)
 
 	port := os.Getenv("APP_PORT")
 

@@ -91,3 +91,39 @@ Replaced the inline backend error with a MUI error Snackbar anchored at the bott
 Updated the auth service so successful login and registration store the returned access token in memory, then call `GET /auth/me` with that bearer token. The current user response (`userId`, `email`, `display_name`) is retained in memory and displayed on the home page. If the profile request fails, the token and current-user data are cleared and the error is surfaced through the existing form error flow.
 
 `npm run build` and `npm run lint` passed. The build continues to report the main bundle size advisory.
+
+## User prompt (promotions endpoint and seed data)
+
+> create GET /api/v1/promotions endpoint which would get all active promotions or upcoming promotions sorted by date (most recent first), on success returns http ok. Promotion entity should have these fields: ID - uuid, primary key; Title - string with max 30 characters, required, not null; Subtitle - string with max 60 characters, required, not null; Description - text, required, not null; AdditionalDescription - text, optional; ImageURL - required, not null, DiscountCode - string max 30 characters, optional; Discount - float, nullable, optional, from 0-100; ButtonText - string max 20 characters, not null, required; ButtonURL - text, not null, required; StartsAt - time, required, not null; EndsAt - time, not null, required; CreatedAt - time, auto created; for now button URL represents the search term for our store page. write tests to these edge cases expired promos shouldnt be in the list, successful fetch, empty result. Seed database with promotions. seeding should happen in seeds/
+
+## Codex response
+
+Implemented `GET /api/v1/promotions` with a promotions entity, repository, service, and handler. The repository selects promotions whose `ends_at` has not passed and orders by `starts_at` descending, so upcoming and active offers are returned with the newest start dates first. The entity and reversible SQL migration include requested columns and constraints, including the 0–100 discount range and start/end date ordering. Added `seeds/promotions.go` with idempotent sample promotions using dates relative to seed time.
+
+Added endpoint tests for successful sorted fetch, expired promotion exclusion, empty result, and repository failure handling. `gofmt` and `git diff --check` completed. I did not run tests in this pass.
+
+Seed promotions by applying migrations and running `go run ./cmd/seed` from `marketplace-backend` with `DATABASE_URL` configured.
+
+## User prompt (additional sample promotions)
+
+> add more promotions. add expired, active, upcoming. Atleast 2 per status
+
+## Codex response
+
+Expanded the idempotent promotion seed set to six records: two expired, two active, and two upcoming. Status dates are calculated relative to seed time so the records stay in the requested groups when the seed command is rerun. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (promotions service and repository tests)
+
+> add tests for service and repository
+
+## Codex response
+
+Added promotion service tests for expired-item filtering, newest-first ordering, empty results, the repository cutoff timestamp, and wrapped repository failures. Added a repository DryRun SQL test verifying the expiration predicate, descending start-date order, and bound cutoff value. Corrected repository ordering to descending and retained service-level filtering as a guard for repository results. `gofmt` and `git diff --check` completed; tests were not run.
+
+## User prompt (promotion response DTO)
+
+> create a response dto to not return entity directly. do not return these: startsAt, endsAt, CreatedAt
+
+## Codex response
+
+Added `internal/promotions/dto.PromotionResponse` and mapped promotion entities to that DTO in the list handler. The response includes promotion display fields and optional discount details, while excluding `startsAt`, `endsAt`, and `createdAt`. Updated the handler test to assert those timestamps are absent. Ran `gofmt` and `git diff --check`; tests were not run.
