@@ -12,6 +12,7 @@ import (
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -21,6 +22,7 @@ const (
 	contentTypeJSON  = "application/json"
 	testJWTSecret    = "test-jwt-secret-with-at-least-32-bytes"
 	validPassword    = "Secur3!Pass"
+	testUserID       = "12345678-1234-1234-1234-123456789012"
 )
 
 func newRouter(repo *memoryUsers) *gin.Engine {
@@ -91,8 +93,8 @@ func TestRegisterReturnsOnlyJWTToken(t *testing.T) {
 
 	claims := verifyTestJWT(t, authResponse.Token, testJWTSecret)
 
-	if claims.Subject != "user-123" {
-		t.Fatalf("user ID = %q, want %q", claims.Subject, "user-123")
+	if claims.Subject != testUserID {
+		t.Fatalf("user ID = %q, want %q", claims.Subject, testUserID)
 	}
 
 	if claims.ExpiresAt == nil || claims.IssuedAt == nil {
@@ -145,7 +147,7 @@ func TestLoginReturnsSignedTokenAndLowercasesEmailLookup(t *testing.T) {
 	}
 
 	repo.byEmail["person@example.com"] = &user.User{
-		ID:           "user-123",
+		ID:           uuid.MustParse(testUserID),
 		Email:        "person@example.com",
 		PasswordHash: string(hash),
 	}
@@ -179,11 +181,11 @@ func TestLoginReturnsSignedTokenAndLowercasesEmailLookup(t *testing.T) {
 
 	claims := verifyTestJWT(t, authResponse.Token, testJWTSecret)
 
-	if claims.Subject != "user-123" {
+	if claims.Subject != testUserID {
 		t.Fatalf(
 			"JWT subject = %q, want %q",
 			claims.Subject,
-			"user-123",
+			testUserID,
 		)
 	}
 
@@ -212,7 +214,7 @@ func TestLoginReturnsUniformBadRequestForInvalidCredentials(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	repo.byEmail["person@example.com"] = &user.User{ID: "user-123", PasswordHash: string(hash)}
+	repo.byEmail["person@example.com"] = &user.User{ID: uuid.MustParse(testUserID), PasswordHash: string(hash)}
 
 	tests := []struct {
 		name, email, password string

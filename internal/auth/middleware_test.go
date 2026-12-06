@@ -11,13 +11,14 @@ import (
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 const middlewareUserID = "12345678-1234-1234-1234-123456789012"
 
 func TestMeMiddleware(t *testing.T) {
 	now := time.Now().UTC()
-	validAccount := &user.User{ID: middlewareUserID, Email: "person@example.com"}
+	validAccount := &user.User{ID: uuid.MustParse(middlewareUserID), Email: "person@example.com"}
 	tests := []struct {
 		name       string
 		subject    string
@@ -68,7 +69,7 @@ func TestMeMiddleware(t *testing.T) {
 			if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 				t.Fatalf("decode response: %v", err)
 			}
-			if result.UserID != middlewareUserID || result.Email != "person@example.com" {
+			if result.UserID.String() != middlewareUserID || result.Email != "person@example.com" {
 				t.Fatalf("unexpected current user response: %+v", result)
 			}
 			if result.DisplayName != "enebian_12345678-1234" {

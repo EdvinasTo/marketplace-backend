@@ -8,12 +8,13 @@ import (
 	"github.com/EdvinasTo/marketplace-backend/internal/auth/dto"
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type authService interface {
 	Register(ctx context.Context, email, password string) (string, error)
 	Login(ctx context.Context, email, password string) (string, error)
-	GetCurrentUser(ctx context.Context, userID string) (*user.User, error)
+	GetCurrentUser(ctx context.Context, userID uuid.UUID) (*user.User, error)
 }
 
 type Handler struct {
@@ -73,7 +74,7 @@ func (h *Handler) Me(c *gin.Context) {
 		return
 	}
 
-	subject, ok := userID.(string)
+	subject, ok := userID.(uuid.UUID)
 
 	if !ok {
 		c.Status(http.StatusInternalServerError)
@@ -91,7 +92,7 @@ func (h *Handler) Me(c *gin.Context) {
 		return
 	}
 
-	displayID := account.ID
+	displayID := account.ID.String()
 
 	if len(displayID) > 13 {
 		displayID = displayID[:13]

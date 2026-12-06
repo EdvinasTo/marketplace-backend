@@ -15,7 +15,7 @@ type DigitalKey struct {
 	OrderItemID *uuid.UUID           `gorm:"type:uuid;index" json:"orderItemId,omitempty"`
 	OrderItem   *orderitem.OrderItem `gorm:"foreignKey:OrderItemID;references:ID" json:"-"`
 	Key         string               `gorm:"type:text;not null;uniqueIndex" json:"key"`
-	Status      Status               `gorm:"type:varchar(20);not null;default:available;index" json:"status"`
+	Status      Status               `gorm:"type:varchar(20);not null;default:Available;index" json:"status"`
 	CreatedAt   time.Time            `gorm:"not null;autoCreateTime" json:"createdAt"`
 }
 

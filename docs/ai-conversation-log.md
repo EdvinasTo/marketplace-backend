@@ -403,3 +403,27 @@ Updated the added-to-cart dialog dismissal signal so the card that opened the di
 ## Codex response
 
 Added GORM entities for orders, payments, order items, and digital keys, plus migration `000005` with UUID primary keys, foreign keys, timestamps, status checks, and amount/quantity constraints. `digital_keys.order_item_id` is nullable so available keys can remain unassigned. Added an idempotent digital-key seed that creates five available demo keys for each seeded product and runs after product seeding. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (checkout endpoint)
+
+> create POST /api/v1/checkout it should accept these fields: an array of products containing product id, quantity, after the array it should also accept boolean isSuccessful since it will be simulated payment we will need to know if it failed or was successful. if payment succeeded set payment status to Succeeded and order status to Completed, assign available digital keys to purchased products and assign their status to Sold. if payment fails update payment and order status to Failed, do not assign digital keys. it should also check if there are enough available keys to be purchased if not it should fail. if succesful it should return http ok with no response body if it failed it should return 400 with an error message. it should set product_name and unit_price by product_id
+
+## Codex response
+
+Added authenticated `POST /api/v1/checkout` with a request containing `products` (`productId`, `quantity`) and `isSuccessful`. In one database transaction it loads product names/prices, checks and locks enough available keys, creates the order/payment/order items, and on simulated success assigns keys to each item and marks them sold. It records failed order/payment statuses without assigning keys when the simulated payment fails, then returns 400 with a message. Insufficient stock rolls back the transaction and returns 400; successful checkout returns 200 with no body. Unit prices and totals use the product’s current discounted price. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (checkout repository refactor)
+
+> checkout/service should refer to the entity repositories to do database operations instead of doing them in checkout service
+
+## Codex response
+
+Moved checkout persistence into entity repositories for orders, payments, order items, and digital keys, and reused the existing user and product repositories. The checkout service now coordinates these repositories inside one transaction and contains no direct query/create/update statements. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (UUID types across backend)
+
+> Review the entire Go backend and ensure that all UUID identifiers and foreign keys are represented using uuid.UUID rather than string, throughout the internal application
+
+## Codex response
+
+Updated user and order user IDs, repository/service parameters, auth context identity, token creation input, and the current-user response DTO to use `uuid.UUID`. JWT `sub` remains a string only at the JWT wire boundary; middleware parses it into a UUID before passing it through the application. Updated auth fixtures to use valid UUIDs. Reviewed internal entity UUID fields and references; `git diff --check` passes. Tests were not run.

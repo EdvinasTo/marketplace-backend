@@ -10,7 +10,7 @@ import (
 
 type Order struct {
 	ID          uuid.UUID       `gorm:"type:uuid;primaryKey;default:gen_random_uuid()" json:"id"`
-	UserID      string          `gorm:"type:uuid;not null;index" json:"userId"`
+	UserID      uuid.UUID       `gorm:"type:uuid;not null;index" json:"userId"`
 	User        user.User       `gorm:"foreignKey:UserID;references:ID" json:"-"`
 	TotalAmount decimal.Decimal `gorm:"type:numeric(12,2);not null" json:"totalAmount"`
 	Status      Status          `gorm:"type:varchar(20);not null;default:Pending" json:"status"`

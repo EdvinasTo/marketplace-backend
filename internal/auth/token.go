@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 const tokenLifetime = time.Hour
@@ -33,12 +34,12 @@ func (s *tokenService) validateSecret() error {
 	return nil
 }
 
-func (s *tokenService) create(userID string) (string, error) {
+func (s *tokenService) create(userID uuid.UUID) (string, error) {
 	issuedAt := s.now().UTC()
 
 	claims := tokenClaims{
 		RegisteredClaims: jwt.RegisteredClaims{
-			Subject:   userID,
+			Subject:   userID.String(),
 			IssuedAt:  jwt.NewNumericDate(issuedAt),
 			ExpiresAt: jwt.NewNumericDate(issuedAt.Add(tokenLifetime)),
 		},

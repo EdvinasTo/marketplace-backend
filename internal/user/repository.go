@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 )
@@ -31,7 +32,7 @@ func (r *Repository) FindByEmail(ctx context.Context, email string) (*User, erro
 	return &result, nil
 }
 
-func (r *Repository) FindByID(ctx context.Context, id string) (*User, error) {
+func (r *Repository) FindByID(ctx context.Context, id uuid.UUID) (*User, error) {
 	var result User
 	err := r.db.WithContext(ctx).Where("id = ?", id).First(&result).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {

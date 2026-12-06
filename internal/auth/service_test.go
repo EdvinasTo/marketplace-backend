@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -35,7 +36,7 @@ func (m *memoryUsers) FindByEmail(
 
 func (m *memoryUsers) FindByID(
 	_ context.Context,
-	id string,
+	id uuid.UUID,
 ) (*user.User, error) {
 	for _, account := range m.byEmail {
 		if account.ID == id {
@@ -56,7 +57,7 @@ func (m *memoryUsers) Create(
 	if savedUser.Email == "" || savedUser.PasswordHash == "" {
 		return errors.New("required user data missing")
 	}
-	savedUser.ID = "user-123"
+	savedUser.ID = uuid.MustParse("12345678-1234-1234-1234-123456789012")
 
 	m.byEmail[savedUser.Email] = savedUser
 

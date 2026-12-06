@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -14,7 +15,7 @@ var ErrUserNotFound = errors.New("user not found")
 
 type userRepository interface {
 	FindByEmail(context.Context, string) (*user.User, error)
-	FindByID(context.Context, string) (*user.User, error)
+	FindByID(context.Context, uuid.UUID) (*user.User, error)
 	Create(context.Context, *user.User) error
 }
 
@@ -81,7 +82,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (string, er
 
 func (s *Service) GetCurrentUser(
 	ctx context.Context,
-	userID string,
+	userID uuid.UUID,
 ) (*user.User, error) {
 	account, err := s.users.FindByID(ctx, userID)
 	if err != nil {

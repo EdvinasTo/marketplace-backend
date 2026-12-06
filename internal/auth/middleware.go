@@ -10,6 +10,15 @@ import (
 
 const currentUserContextKey = "auth.current_user"
 
+func CurrentUserID(c *gin.Context) (uuid.UUID, bool) {
+	userID, ok := c.Get(currentUserContextKey)
+	if !ok {
+		return uuid.Nil, false
+	}
+	subject, ok := userID.(uuid.UUID)
+	return subject, ok
+}
+
 func AuthMiddleware(secret string) gin.HandlerFunc {
 	tokens := newTokenService(secret)
 	return func(c *gin.Context) {
@@ -39,7 +48,7 @@ func AuthMiddleware(secret string) gin.HandlerFunc {
 			return
 		}
 
-		c.Set(currentUserContextKey, subject.String())
+		c.Set(currentUserContextKey, subject)
 		c.Next()
 	}
 }
