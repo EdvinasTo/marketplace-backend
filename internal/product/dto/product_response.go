@@ -18,7 +18,7 @@ type ProductResponse struct {
 	Discount        *float64                        `json:"discount,omitempty"`
 	Categories      []shareddto.CatalogItemResponse `json:"categories,omitempty"`
 	Regions         []shareddto.CatalogItemResponse `json:"regions,omitempty"`
-	Platforms       []shareddto.CatalogItemResponse `json:"platforms"`
+	Platforms       []shareddto.CatalogItemResponse `json:"platforms,omitempty"`
 }
 
 func (p ProductResponse) MarshalJSON() ([]byte, error) {
@@ -32,7 +32,7 @@ func (p ProductResponse) MarshalJSON() ([]byte, error) {
 		Discount        *float64                        `json:"discount,omitempty"`
 		Categories      []shareddto.CatalogItemResponse `json:"categories,omitempty"`
 		Regions         []shareddto.CatalogItemResponse `json:"regions,omitempty"`
-		Platforms       []shareddto.CatalogItemResponse `json:"platforms"`
+		Platforms       []shareddto.CatalogItemResponse `json:"platforms,omitempty"`
 	}
 	return json.Marshal(productResponseJSON{
 		ID:              p.ID,

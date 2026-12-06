@@ -291,3 +291,43 @@ Set product cards to 435px tall with a 288px image and a shorter 147px data pane
 ## Codex response
 
 Added `GET /api/v1/products/:id` with UUID parsing, detail lookup, and eager loading of categories, regions, and platforms. It returns the existing ProductResponse fields on success. Product list responses now omit categories and regions, and list queries no longer preload those relations. Updated the frontend product type/card to handle the omitted regions. Invalid IDs return 400, missing products return 404, and database failures return 500. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (product detail page)
+
+> create product page. on the left it should display the product's image, slightly on the right it should display product's title. and on the right it should display a section with slightly lighter background color, in it at the top in small yellow writing it should display offers, below it is cross out original price, slightly to the right it's discount (this is if the product has the discount), below it with big text is the discounted price (or the original based on if there was a discount), below it there is a button with text purchase and right to the button is another button with transparent background white + and cart icon. the page also displays the platform the product is available on, regions and categories. this page calls the /api/v1/products/{id} endpoint. isntead of loading text use circular progress. the purchase button and to cart button doesn't do anything for now
+
+## Codex response
+
+Added a `/products/:id` frontend route and detail page using `/products/{id}`. The layout places the product image and title/catalog metadata on the left and a lighter offer panel with original/discounted price, Purchase, and outlined plus/cart buttons on the right. Purchase and cart controls have no actions. Added a circular progress loader and linked product card content to the detail route. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (store page)
+
+> create store page. it uses GET products endpoint, reuses product card to render the products. this page has pagination. 5 rows 4 columns of products 20 total products per page, at the top it displays title, then on the left side we have filters: categories, regions, platforms, marked by a checkbox. (categories, regions, platforms are fetched by their apropriate GET endpoint), at the top left we also have the count of the total fetched products, and on the right we have sorting (reminder to sort based on the fields just like in the backend) it has the sorting icon and on click it opens up a dropdown (count and sort are at the top of the rendered product list). above them are selected filters with an x icon to remove them. use icons from mui
+
+## Codex response
+
+Added the `/store` page with a 20-item page size, a four-column product grid, pagination, and the shared ProductCard. It fetches products and the categories, regions, and platforms catalogs, provides checkbox filters with removable selected-filter chips, and includes a MUI icon sort menu for name, price, and buy count using the backend’s supported fields. The homepage showcase “Check everything” buttons now navigate to `/store`. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (store and promotion refinements)
+
+> filters are dropdowns, they have an arrow icon which transitions from up to down (use mui icon). also filter categories should have a small gap to the left so it wouldnt be too close to the section's border. filter section should end when the filters end and shouldn't have a fixed height. product cards should also display available regions text is in this color rgb(35, 194, 153). promotions button should navigate them to store page with search query (the buttonUrl acts as search term). also it would be nice to move components into their own separate files in components folder. it would make this cleaner and more maintainable
+
+## Codex response
+
+Made category, region, and platform filter groups collapsible with an animated MUI expand arrow. Added sidebar padding and let the filter panel size to its contents. Extracted the filter dropdown and promotion content into component folders with separate logic, constants, styles, and component files. Product cards display their available regions in `rgb(35, 194, 153)`; the product list API now includes region names for those cards. Promotion detail buttons navigate to `/store?search=...` using the promotion's `buttonUrl` as the search term, and the store page forwards that query to the products endpoint. Ran `git diff --check`; build and tests were not run.
+
+## User prompt (consistent product card layout)
+
+> right now the layout between product cards differ make it the same for every product card (i mean right now if there is no discount price is at the bottom and if there is a discount it's around the middle). also product card should render regions the product is available in. available regions text is in this color rgb(35, 194, 153).
+
+## Codex response
+
+Reserved consistent rows for regions and the original-price/discount line on every card, then kept the displayed price anchored at the bottom of the details panel for discounted and full-price products. Region text remains visible in `rgb(35, 194, 153)`, and the product list endpoint supplies regions for cards. Ran `git diff --check`; build and tests were not run.
+
+## User prompt (product list catalog fields)
+
+> in the backend instead of returning platforms return regions in /api/v1/products and in frontend make sure the fetched data correctly takes in fetched data
+
+## Codex response
+
+Updated `GET /api/v1/products` to preload and return regions while omitting platforms. Product detail responses still include platforms, categories, and regions. Updated frontend product types so list products may omit platforms and detail products require them; product cards consume the list's regions. Ran `git diff --check`; tests and builds were not run.

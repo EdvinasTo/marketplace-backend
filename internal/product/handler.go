@@ -63,22 +63,21 @@ func (h *Handler) GetByID(c *gin.Context) {
 	c.JSON(http.StatusOK, mapProductResponse(item, true))
 }
 
-func mapProductResponse(item Product, includeCategoriesAndRegions bool) productdto.ProductResponse {
-	platforms := make([]shareddto.CatalogItemResponse, 0, len(item.Platforms))
-	for _, platform := range item.Platforms {
-		platforms = append(platforms, shareddto.CatalogItemResponse{ID: platform.ID, Name: platform.Name})
-	}
-
+func mapProductResponse(item Product, includeDetailCatalogs bool) productdto.ProductResponse {
+	var platforms []shareddto.CatalogItemResponse
 	var categories []shareddto.CatalogItemResponse
-	var regions []shareddto.CatalogItemResponse
-	if includeCategoriesAndRegions {
+	regions := make([]shareddto.CatalogItemResponse, 0, len(item.Regions))
+	for _, region := range item.Regions {
+		regions = append(regions, shareddto.CatalogItemResponse{ID: region.ID, Name: region.Name})
+	}
+	if includeDetailCatalogs {
+		platforms = make([]shareddto.CatalogItemResponse, 0, len(item.Platforms))
+		for _, platform := range item.Platforms {
+			platforms = append(platforms, shareddto.CatalogItemResponse{ID: platform.ID, Name: platform.Name})
+		}
 		categories = make([]shareddto.CatalogItemResponse, 0, len(item.Categories))
 		for _, category := range item.Categories {
 			categories = append(categories, shareddto.CatalogItemResponse{ID: category.ID, Name: category.Name})
-		}
-		regions = make([]shareddto.CatalogItemResponse, 0, len(item.Regions))
-		for _, region := range item.Regions {
-			regions = append(regions, shareddto.CatalogItemResponse{ID: region.ID, Name: region.Name})
 		}
 	}
 

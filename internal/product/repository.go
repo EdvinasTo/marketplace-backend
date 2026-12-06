@@ -27,7 +27,7 @@ func (r *Repository) List(ctx context.Context, options ListOptions) ([]Product, 
 
 	var result []Product
 	if err := listQuery.
-		Preload("Platforms").
+		Preload("Regions").
 		Order(productOrder(options)).
 		Limit(options.Limit).
 		Offset((options.Page - 1) * options.Limit).
