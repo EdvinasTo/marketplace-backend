@@ -127,3 +127,47 @@ Added promotion service tests for expired-item filtering, newest-first ordering,
 ## Codex response
 
 Added `internal/promotions/dto.PromotionResponse` and mapped promotion entities to that DTO in the list handler. The response includes promotion display fields and optional discount details, while excluding `startsAt`, `endsAt`, and `createdAt`. Updated the handler test to assert those timestamps are absent. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (products list endpoint)
+
+> create GET /api/v1/products paginated endpoint which could also accept query for search, categories by their uuid (can be multiple categories), sort field (name, price, buyCount), sort direction ( default asc, desc), bestsellers, and deals (return products with biggest discount) flags maximum and default paginated limit is 20 default page 1. create these entities: Product: ID - uuid, primary key; Name - string max 100 characters, not null, ImageURL - not null; Price - decimal, max 1000, 2 digits after coma, not null; Discount - float, optional, 0-100; BuyCount - integer, not null, default 0; CreatedAt; UpdatedAt; Categories - array of Category entity. Category entity: ID - uuid, primary key; Name - string max 40 characters; CreatedAt. Product and Category has many to many relationship.
+
+## Codex response
+
+Added `GET /api/v1/products` with pagination metadata and product/category response DTOs. The endpoint supports partial name search, repeated or comma-separated category UUID filters, sorting by name/price/buyCount with asc/desc direction, bestseller and deals modes, page default 1, and limit default/cap 20. Category filters match products in any selected category. Deals excludes products without a positive discount and orders by largest discount; bestseller orders by buy count. When both flags are set, discount leads and buy count breaks ties.
+
+Added Product and Category entities with a many-to-many association, exact cent-based `Money` mapped to PostgreSQL numeric(6,2), and migration constraints for the price maximum and discount range. Ran `gofmt` and `git diff --check`; tests were not requested or run.
+
+## User prompt (split product/category modules and sample data)
+
+> separate Category from Products (store Products in internal/product and Categories in internal/category) also remove these fields from Product Response BuyCount, CreatedAt, UpdatedAt. Seed database both with products and categories (in separate files)
+
+## Codex response
+
+Moved the Product model, service, repository, handler, and DTO from `internal/products` to `internal/product`; created the Category entity in `internal/category` and updated Product's many-to-many association to reference it. Moved the shared exact-decimal Money type to `internal/money` to avoid an import cycle between product handlers and product DTOs. Removed `buyCount`, `createdAt`, and `updatedAt` from ProductResponse while keeping them on the persistence entity.
+
+Added separate idempotent `seeds/categories.go` and `seeds/products.go` files and updated `cmd/seed` to seed categories before products and their association links. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (decimal library)
+
+> okay lets use shopspring/decimal instead of our custom Money type
+
+## Codex response
+
+Replaced the custom cent-based Money type with `shopspring/decimal` for Product prices and product seeds. Preserved JSON prices as exact numeric values without converting through float64, and retained the existing PostgreSQL `numeric(6,2)` column. Added `github.com/shopspring/decimal v1.6.0` to `go.mod` and removed `internal/money/money.go`. Dependency download and tests could not run because network access is unavailable and the configured Go 1.26.10 toolchain is not available locally.
+
+## User prompt (product types, regions, platforms, and seeds)
+
+> add a separate entities such as Region and Platform. Region has ID uuid and Name string max 50 characters. Platform has ID uuid and Name string max 50 characters. also in Product  entity add Type, type is an enum from these values: Game, Software, DLC, Gift Card. Product has many to many relationship with Region and Platform. update seeding and add more products. each type should have atleast 10 products
+
+## Codex response
+
+Added Region and Platform entities with UUID keys and 50-character names, plus Product's `Game`, `Software`, `DLC`, and `Gift Card` type values and many-to-many associations with both entities. Added the incremental migration, separate region/platform seed files, and product response fields for type, regions, and platforms. Updated startup seeding order and expanded product data to ten entries per type (40 total). Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (product platform and region filters)
+
+> extend products filtering to also filter by selected platforms and regions. the same functionality as with categories
+
+## Codex response
+
+Extended product list filters with `platform`/`platforms` and `region`/`regions` UUID query parameters. Like categories, each accepts repeated values or comma-separated UUIDs; selected IDs within a filter are ORed, while category, platform, and region filters combine with AND. Invalid UUIDs return a bad request through the existing option validation. Ran `gofmt` and `git diff --check`; tests were not run.

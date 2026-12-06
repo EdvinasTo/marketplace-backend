@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/EdvinasTo/marketplace-backend/internal/platform/database"
+	"github.com/EdvinasTo/marketplace-backend/internal/database"
 	"github.com/EdvinasTo/marketplace-backend/seeds"
 	"github.com/joho/godotenv"
 )
@@ -21,5 +21,17 @@ func main() {
 	if err := seeds.SeedPromotions(context.Background(), db); err != nil {
 		log.Fatalf("seed promotions: %v", err)
 	}
-	log.Println("Promotions seeded")
+	if err := seeds.SeedCategories(context.Background(), db); err != nil {
+		log.Fatalf("seed categories: %v", err)
+	}
+	if err := seeds.SeedRegions(context.Background(), db); err != nil {
+		log.Fatalf("seed regions: %v", err)
+	}
+	if err := seeds.SeedPlatforms(context.Background(), db); err != nil {
+		log.Fatalf("seed platforms: %v", err)
+	}
+	if err := seeds.SeedProducts(context.Background(), db); err != nil {
+		log.Fatalf("seed products: %v", err)
+	}
+	log.Println("Promotions, categories, regions, platforms, and products seeded")
 }

@@ -5,12 +5,13 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/EdvinasTo/marketplace-backend/internal/database"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 
 	"github.com/EdvinasTo/marketplace-backend/internal/auth"
-	"github.com/EdvinasTo/marketplace-backend/internal/platform/database"
+	"github.com/EdvinasTo/marketplace-backend/internal/product"
 	"github.com/EdvinasTo/marketplace-backend/internal/promotions"
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
 )
@@ -30,6 +31,7 @@ func main() {
 
 	userRepository := user.NewRepository(db)
 	promotionHandler := promotions.NewHandler(promotions.NewService(promotions.NewRepository(db)))
+	productHandler := product.NewHandler(product.NewService(product.NewRepository(db)))
 	authHandler := auth.NewHandler(auth.NewService(
 		userRepository,
 		os.Getenv("JWT_SECRET"),
@@ -56,6 +58,7 @@ func main() {
 	api.POST("/auth/login", authHandler.Login)
 	api.GET("/auth/me", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), authHandler.Me)
 	api.GET("/promotions", promotionHandler.List)
+	api.GET("/products", productHandler.List)
 
 	port := os.Getenv("APP_PORT")
 
