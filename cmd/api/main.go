@@ -66,6 +66,7 @@ func main() {
 	api.GET("/promotions", promotionHandler.List)
 	api.GET("/promotions/:id", promotionHandler.GetByID)
 	api.GET("/products", productHandler.List)
+	api.GET("/products/:id", productHandler.GetByID)
 	api.GET("/categories", categoryHandler.List)
 	api.GET("/platforms", platformHandler.List)
 	api.GET("/regions", regionHandler.List)

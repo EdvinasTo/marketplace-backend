@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -26,8 +27,6 @@ func (r *Repository) List(ctx context.Context, options ListOptions) ([]Product, 
 
 	var result []Product
 	if err := listQuery.
-		Preload("Categories").
-		Preload("Regions").
 		Preload("Platforms").
 		Order(productOrder(options)).
 		Limit(options.Limit).
@@ -39,6 +38,19 @@ func (r *Repository) List(ctx context.Context, options ListOptions) ([]Product, 
 		result = []Product{}
 	}
 	return result, total, nil
+}
+
+func (r *Repository) FindByID(ctx context.Context, id uuid.UUID) (Product, error) {
+	var result Product
+	if err := r.db.WithContext(ctx).
+		Preload("Categories").
+		Preload("Regions").
+		Preload("Platforms").
+		Where("id = ?", id).
+		First(&result).Error; err != nil {
+		return Product{}, fmt.Errorf("find product by ID: %w", err)
+	}
+	return result, nil
 }
 
 func buildProductQuery(db *gorm.DB, options ListOptions) *gorm.DB {

@@ -16,8 +16,8 @@ type ProductResponse struct {
 	Price           decimal.Decimal                 `json:"price"`
 	DiscountedPrice decimal.Decimal                 `json:"discountedPrice"`
 	Discount        *float64                        `json:"discount,omitempty"`
-	Categories      []shareddto.CatalogItemResponse `json:"categories"`
-	Regions         []shareddto.CatalogItemResponse `json:"regions"`
+	Categories      []shareddto.CatalogItemResponse `json:"categories,omitempty"`
+	Regions         []shareddto.CatalogItemResponse `json:"regions,omitempty"`
 	Platforms       []shareddto.CatalogItemResponse `json:"platforms"`
 }
 
@@ -30,8 +30,8 @@ func (p ProductResponse) MarshalJSON() ([]byte, error) {
 		Price           json.RawMessage                 `json:"price"`
 		DiscountedPrice json.RawMessage                 `json:"discountedPrice"`
 		Discount        *float64                        `json:"discount,omitempty"`
-		Categories      []shareddto.CatalogItemResponse `json:"categories"`
-		Regions         []shareddto.CatalogItemResponse `json:"regions"`
+		Categories      []shareddto.CatalogItemResponse `json:"categories,omitempty"`
+		Regions         []shareddto.CatalogItemResponse `json:"regions,omitempty"`
 		Platforms       []shareddto.CatalogItemResponse `json:"platforms"`
 	}
 	return json.Marshal(productResponseJSON{

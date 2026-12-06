@@ -2,12 +2,14 @@ package product
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 const (
@@ -39,7 +41,10 @@ type Page struct {
 
 type productRepository interface {
 	List(context.Context, ListOptions) ([]Product, int64, error)
+	FindByID(context.Context, uuid.UUID) (Product, error)
 }
+
+var ErrProductNotFound = errors.New("product not found")
 
 type Service struct {
 	repository productRepository
@@ -156,4 +161,15 @@ func (s *Service) List(ctx context.Context, options ListOptions) (Page, error) {
 		Total:      total,
 		TotalPages: (total + int64(options.Limit) - 1) / int64(options.Limit),
 	}, nil
+}
+
+func (s *Service) GetByID(ctx context.Context, id uuid.UUID) (Product, error) {
+	item, err := s.repository.FindByID(ctx, id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return Product{}, ErrProductNotFound
+	}
+	if err != nil {
+		return Product{}, fmt.Errorf("get product: %w", err)
+	}
+	return item, nil
 }

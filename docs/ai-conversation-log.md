@@ -227,3 +227,67 @@ Reduced the homepage promotion type to `id`, `title`, `imageUrl`, `subtitle`, an
 ## Codex response
 
 Changed `GET /api/v1/promotions` to return only ID, title, subtitle, image URL, and button text. Added `GET /api/v1/promotions/:id`, parsing the path value as a UUID and returning the full promotion response DTO on success. Invalid UUIDs return 400, missing IDs return 404, and database failures return 500. Updated existing repository stubs to satisfy the expanded service interface. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (promotion detail page)
+
+> in frontend create a promotion page to which you are able to go by clicking extended image in the banner. all the data is being displayed on the left, on the right only the image is being rendered. right now button shouldnt redirect and shouldnt be functional. later when we create store page we will make it functional and it will redirect to store with the buttonurl field. the page itself is pretty simplistic, from the top: title, subtitle, description, additionaldescription, discount code and the discount, and on the bottom button. button should preserve already defined button style. I believe it would be worth it to make it reusable so we wouldnt need to specify its scss everytime.
+
+## Codex response
+
+Added a promotion detail route and page that fetches the complete promotion by ID, displays its text and offer details on the left with its image on the right, and leaves the CTA disabled. Clicking an already expanded banner panel opens its detail page; clicking a retracted panel expands it first. Extracted the yellow CTA styling into a reusable Button component used by both the banner and detail page. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (promotion page gradient and offer text)
+
+> make a slight gradient from top to bottom instead of having the section have different color. lighter color #4618ac goes in the bottom, darker #2d0e6e in the top. also make discount and discount code sentence flow better: Get {percentage}% with code: {code}.
+
+## Codex response
+
+Changed the promotion detail section background to a vertical gradient from `#2d0e6e` at the top to `#4618ac` at the bottom. Combined discount and code into “Get {percentage}% with code: {code}.”, with readable fallback text when only one value is present. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (apply gradient to full promotion page)
+
+> gradient should be through the entire background on this page, not only in the promotion section
+
+## Codex response
+
+Moved the vertical gradient to the promotion page wrapper and made the promotion panel transparent so the gradient spans the full page background. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (promotion page loader and navigation)
+
+> instead of loading text add circular progress, also we dont need back to homepage link
+
+## Codex response
+
+Replaced promotion loading text with MUI CircularProgress and removed both back-to-home links and their unused styles. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (homepage product sections)
+
+> in the homepage create two additional sections: best deals, and most popular. section consists of 5 products in the same row. each product has a card in which you are able to see products image, below the image is Title and below that are regions that the product is available in, below is crossed out original price with lime colored discount on the right of it, below discounted price which is bigger than other text (title isnt big). if there is no discount it shows only the original price. Cards are vertical, each card has a gap between them. below the cards is a centered button with a title check everything. sections have alternating colors first one has #4618acthe other #311178 . sections have titles starting at the top of the first card left corner (a little bit of a gap between them). call /api/v1/products endpoint first one we will do most popular (most bought, limit 5), other will be best deals (biggest discounts, limit 5). for this feature create a shared component called product card
+
+## Codex response
+
+Added Most popular and Best deals homepage sections. Each fetches five products from `/products` with the bestsellers or deals flag, respectively. Added a reusable ProductCard showing image, title, regions, original and discounted prices, and lime discount text; products without a positive discount show only the original price. Added responsive horizontal overflow for the five-card row on narrower screens and centered Check everything buttons. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (refine product showcase styling)
+
+> instead of Loading text use circular progress, make it a little bit more center focused section has bigger gaps from the sides, Check everything button has a custom style, background is transparent, text and border is white. discount should be near the original price and not on the other side of the card
+
+## Codex response
+
+Replaced product loading text with MUI CircularProgress, increased the sections' side padding and centered the five-card row, added a transparent white-outline Button variant for Check everything, and aligned the lime discount next to the struck-through original price. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (product card size and hover action)
+
+> make cards taller, make product data section shorter, align the section title with the first card. when card is hovered a button should appear from the bottom, the product data transitions together, button should say add to cart for now it shouldn't do anything (button is the same reusable button, no custom styling required). make section a have smaller gap, card should be about 435px (about 288 goes to the image)
+
+## Codex response
+
+Set product cards to 435px tall with a 288px image and a shorter 147px data panel. The data panel now shifts upward as the reusable Add to cart button slides in from the bottom on hover or keyboard focus; the button has no action. Aligned each section title with the first card and reduced the Most popular row gap to 12px. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (product detail endpoint and lean list responses)
+
+> create a GET /api/v1/products/{id: uuid} endpoint to fetch specific product's data. response body should be the same as the current Product Response, but for the list we don't need Regions and Categories (for specific product we will need these). should return http status ok on success.
+
+## Codex response
+
+Added `GET /api/v1/products/:id` with UUID parsing, detail lookup, and eager loading of categories, regions, and platforms. It returns the existing ProductResponse fields on success. Product list responses now omit categories and regions, and list queries no longer preload those relations. Updated the frontend product type/card to handle the omitted regions. Invalid IDs return 400, missing products return 404, and database failures return 500. Ran `gofmt` and `git diff --check`; tests were not run.
