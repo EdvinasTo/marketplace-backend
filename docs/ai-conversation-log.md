@@ -61,3 +61,33 @@ Added `GET /api/v1/auth/me`, a `MeResponse` DTO, and JWT authentication middlewa
 Removed the repository dependency from `AuthMiddleware`. It now validates bearer tokens through the existing token service, parses the JWT subject with `google/uuid`, and stores the subject in Gin context. Added `Service.GetCurrentUser`, which calls `userRepository.FindById`; the `/me` handler uses it to return the user or a 404 with an empty body if the user no longer exists. Renamed the repository lookup method to `FindById`, updated router wiring and tests, and added `google/uuid` v1.6.0.
 
 `gofmt` and `git diff --check` completed. I did not run tests in this correction pass.
+
+## User prompt (auth page visual and confirmation refinements)
+
+> i need you to fix/add these things: regular text should be white, only the button text remains this color, on successful login/ register user is redirected to / (the home page), input validation: helper text should be red. if it triggers it shouldn't change the layout (reserve space beneath the inputs). make form taller, the text beneath the Login/Registration title should be this color #b5a3de (link remains the same color), input placeholder is this color: #a09aac. there's also a really big text to the left of the form saying "Hello! Nice to see you!" Hello and nice to see you are on different rows. also for registration add an extra input field to confirm the password. when sending request to the backend omit confirm password field in the request body. use zod to confirm that password and confirm password inputs are matching
+
+## Codex response
+
+Updated the auth layout colors, helper text styling with reserved space under each field, and overall form height. Added the two-line greeting on wide screens and a registration-only confirm-password field validated against the password with Zod. The service sends only email and password to the backend, and successful login or registration redirects to `/`. Added a minimal home page route for that redirect target.
+
+`npm run build` and `npm run lint` both passed.
+
+## User prompt (MUI snackbar and shared form sizing)
+
+> instead of rendering error message from backend in the form directly create a snackbar that would show this message briefly before dissapearing. snackbar should be in the bottom left corner. use MUI. also make login and register forms the same height, you can also make it a little bit smaller in width
+
+## Codex response
+
+Replaced the inline backend error with a MUI error Snackbar anchored at the bottom left that closes after four seconds (or when dismissed). Set login and registration cards to the same fixed height and reduced their width from 410px to 380px. Installed MUI with its Emotion dependencies.
+
+`npm run build` and `npm run lint` passed. The build reports a bundle-size advisory because the main JS chunk is over 500 kB after adding MUI.
+
+## User prompt (fetch current user after authentication)
+
+> after successful login or registering call auth/me endpoint to fetch users data
+
+## Codex response
+
+Updated the auth service so successful login and registration store the returned access token in memory, then call `GET /auth/me` with that bearer token. The current user response (`userId`, `email`, `display_name`) is retained in memory and displayed on the home page. If the profile request fails, the token and current-user data are cleared and the error is surfaced through the existing form error flow.
+
+`npm run build` and `npm run lint` passed. The build continues to report the main bundle size advisory.

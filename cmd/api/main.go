@@ -44,7 +44,7 @@ func main() {
 			"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
 		},
 		AllowHeaders: []string{
-			"Origin", "Content-Type", "Accept",
+			"Origin", "Content-Type", "Accept", "Authorization",
 		},
 		AllowCredentials: true,
 	}))
@@ -54,16 +54,7 @@ func main() {
 	api.POST("/auth/login", authHandler.Login)
 	api.GET("/auth/me", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), authHandler.Me)
 
-	api.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{
-			"status": "ok",
-		})
-	})
-
 	port := os.Getenv("APP_PORT")
-	if port == "" {
-		port = "8080"
-	}
 
 	logger.Info("Starting server", "port", port)
 
