@@ -331,3 +331,67 @@ Reserved consistent rows for regions and the original-price/discount line on eve
 ## Codex response
 
 Updated `GET /api/v1/products` to preload and return regions while omitting platforms. Product detail responses still include platforms, categories, and regions. Updated frontend product types so list products may omit platforms and detail products require them; product cards consume the list's regions. Ran `git diff --check`; tests and builds were not run.
+
+## User prompt (shared site header)
+
+> I want you to create header. in this header we would have eneba.svg, searchbar with white border, mui search icon on the left, placeholder saying search for games, gift cards and more, this search should use GET products endpoint with search query. add debouncer, when loading it should display circular progress. in the header we also have a cart icon button it should have a small white number in red circle displaying how many products we have in a cart (for now we wont have cart implementation lets leave it for later, but it still should display it), and lastly we have profile dropdown lets use person icon from mui, when dropdown is open it should display username, email, it should have these buttons, logout and orders. in this task implement logout functionality. it basically should remove token stored in local memory and should redirect to /. also eneba.svg should also redirect to /. if user isnt logged in it should display this right to the person icon: Login | Register. guest also has a cart it should appropriately redirect either to login or to the register page
+
+## Codex response
+
+Added a shared header to the home, store, promotion, and product routes, with the Eneba logo linking to `/`, a debounced product search with suggestion results and a circular loader, a cart icon with a zero-count badge, and an account menu. The account menu shows display name and email with Orders and Logout actions; logout clears the in-memory token/user and returns home. Guests see Login/Register links, and clicking the guest cart opens Login. The standalone auth page keeps its own logo, now linking home. Ran `git diff --check`; build and tests were not run.
+
+## User prompt (extract search bar component)
+
+> move searchbar into a separate folder specifically for it, it should be easier to maintain in the long run
+
+## Codex response
+
+Moved the search field, suggestions, debounced search hook, search-specific constants, and styles into `src/components/SearchBar`. The site header now uses the component through product-select and submit-search callbacks. Ran `git diff --check`; build and tests were not run.
+
+## User prompt (unpaginated cart products endpoint)
+
+> in backend implement GET api/v1/products/cart which would take query ids and would return the same response body as GET api/v1/products except the pagination. it can take multiple ids at the same time. should return http ok on success
+
+## Codex response
+
+Added `GET /api/v1/products/cart`, accepting repeated `ids` values and comma-separated UUIDs (also accepting singular `id` values). It returns `{ "items": [...] }` using the regular product list fields, including regions, without pagination metadata. Product results follow the requested ID order; unknown IDs are omitted and an empty ID list returns an empty `items` array. Invalid UUIDs return 400, while successful requests return 200. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (store search heading)
+
+> when you search the search term should replace the title in store
+
+## Codex response
+
+Changed the store page heading to display the active search term, falling back to “Store” when the search query is empty. Ran `git diff --check`; tests and build were not run.
+
+## User prompt (cart response fields)
+
+> im sorry this new endpoint should return these fields: Id, imageUrl, discounted price, title and thats it, create a separate response body for it
+
+## Codex response
+
+Added dedicated cart product and cart products response DTOs containing only `id`, `imageUrl`, `discountedPrice`, and `title`. The existing regular product list and detail response DTOs are unchanged. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (frontend cart functionality)
+
+> create cart functionality in the frontend. for now save products ids in the local storage. create cart page. for it create a new reusable cartcard component on the left it should display the image, right of it title, and price. the card is horizontal, it also has garbage bin icon to remove it from the cart. in this page there is also a checkout section. it displays the total price of the products. the total number of the products in the cart and the button proceed to checkout.
+
+## Codex response
+
+Added a CartProvider that stores unique product IDs in local storage and shares the cart across routes. Product cards and the product detail cart button now add items; the header badge shows the live item count and opens `/cart`. The cart page loads item details from `/products/cart`, shows reusable horizontal CartCards with image/title/discounted price and a MUI remove icon, and displays the item count, summed discounted total, and Proceed to checkout button. Ran `git diff --check`; build and tests were not run.
+
+## User prompt (added-to-cart dialog)
+
+> when i add a product to the cart a dialog should popup it has a cart icon with checkmark below it it says added to the cart below it says there are ... products in the cart below that are two buttons continue shopping and other is view cart. view cart is a button with white border and text and transparent background
+
+## Codex response
+
+Added a shared MUI confirmation dialog that opens whenever a product is added. It shows a cart icon with a checkmark below, “Added to the cart,” the updated cart product count, and Continue shopping and View cart buttons. View cart uses the reusable transparent white-outline button and opens `/cart`. Ran `git diff --check`; build and tests were not run.
+
+## User prompt (close product card after continuing)
+
+> there is a bug where when u add a product to the cart and u continue shopping the product's card is still open as in the hover when expected situation would be that it closes
+
+## Codex response
+
+Updated the added-to-cart dialog dismissal signal so the card that opened the dialog suppresses its hover/focus expansion when the dialog closes. It resets after the pointer leaves or re-enters the card, so hover works normally on subsequent visits. Ran `git diff --check`; tests and build were not run.

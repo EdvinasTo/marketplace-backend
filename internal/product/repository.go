@@ -3,6 +3,7 @@ package product
 import (
 	"context"
 	"fmt"
+	"sort"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -49,6 +50,32 @@ func (r *Repository) FindByID(ctx context.Context, id uuid.UUID) (Product, error
 		Where("id = ?", id).
 		First(&result).Error; err != nil {
 		return Product{}, fmt.Errorf("find product by ID: %w", err)
+	}
+	return result, nil
+}
+
+func (r *Repository) FindByIDs(ctx context.Context, ids []uuid.UUID) ([]Product, error) {
+	if len(ids) == 0 {
+		return []Product{}, nil
+	}
+
+	var result []Product
+	if err := r.db.WithContext(ctx).
+		Preload("Regions").
+		Where("id IN ?", ids).
+		Find(&result).Error; err != nil {
+		return nil, fmt.Errorf("find products by IDs: %w", err)
+	}
+
+	requestedOrder := make(map[uuid.UUID]int, len(ids))
+	for index, id := range ids {
+		requestedOrder[id] = index
+	}
+	sort.SliceStable(result, func(i, j int) bool {
+		return requestedOrder[result[i].ID] < requestedOrder[result[j].ID]
+	})
+	if result == nil {
+		result = []Product{}
 	}
 	return result, nil
 }

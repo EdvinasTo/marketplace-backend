@@ -2,6 +2,7 @@ package product
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -14,6 +15,7 @@ import (
 
 type productService interface {
 	List(context.Context, ListOptions) (Page, error)
+	GetByIDs(context.Context, []uuid.UUID) ([]Product, error)
 	GetByID(context.Context, uuid.UUID) (Product, error)
 }
 
@@ -42,6 +44,30 @@ func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, productdto.ProductPageResponse{
 		Items: items, Page: page.Page, Limit: page.Limit, Total: page.Total, TotalPages: page.TotalPages,
 	})
+}
+
+func (h *Handler) Cart(c *gin.Context) {
+	ids, err := parseUUIDFilters(c.Request.URL.Query(), "id", "ids")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+
+	products, err := h.service.GetByIDs(c.Request.Context(), ids)
+	if err != nil {
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+	items := make([]productdto.CartProductResponse, 0, len(products))
+	for _, item := range products {
+		items = append(items, productdto.CartProductResponse{
+			ID:              item.ID,
+			ImageURL:        item.ImageURL,
+			DiscountedPrice: json.RawMessage(discountedPrice(item).String()),
+			Title:           item.Name,
+		})
+	}
+	c.JSON(http.StatusOK, productdto.CartProductsResponse{Items: items})
 }
 
 func (h *Handler) GetByID(c *gin.Context) {
@@ -81,13 +107,7 @@ func mapProductResponse(item Product, includeDetailCatalogs bool) productdto.Pro
 		}
 	}
 
-	discountedPrice := item.Price
-	if item.Discount != nil && *item.Discount > 0 {
-		discountRate := decimal.NewFromFloat(*item.Discount)
-		discountedPrice = item.Price.Mul(
-			decimal.NewFromInt(100).Sub(discountRate),
-		).Div(decimal.NewFromInt(100)).Round(2)
-	}
+	discounted := discountedPrice(item)
 
 	return productdto.ProductResponse{
 		ID:              item.ID,
@@ -95,10 +115,21 @@ func mapProductResponse(item Product, includeDetailCatalogs bool) productdto.Pro
 		ImageURL:        item.ImageURL,
 		Type:            string(item.Type),
 		Price:           item.Price,
-		DiscountedPrice: discountedPrice,
+		DiscountedPrice: discounted,
 		Discount:        item.Discount,
 		Categories:      categories,
 		Regions:         regions,
 		Platforms:       platforms,
 	}
+}
+
+func discountedPrice(item Product) decimal.Decimal {
+	discountedPrice := item.Price
+	if item.Discount != nil && *item.Discount > 0 {
+		discountRate := decimal.NewFromFloat(*item.Discount)
+		discountedPrice = item.Price.Mul(
+			decimal.NewFromInt(100).Sub(discountRate),
+		).Div(decimal.NewFromInt(100)).Round(2)
+	}
+	return discountedPrice
 }

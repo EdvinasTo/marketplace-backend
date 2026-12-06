@@ -55,3 +55,14 @@ type ProductPageResponse struct {
 	Total      int64             `json:"total"`
 	TotalPages int64             `json:"totalPages"`
 }
+
+type CartProductResponse struct {
+	ID              uuid.UUID       `json:"id"`
+	ImageURL        string          `json:"imageUrl"`
+	DiscountedPrice json.RawMessage `json:"discountedPrice"`
+	Title           string          `json:"title"`
+}
+
+type CartProductsResponse struct {
+	Items []CartProductResponse `json:"items"`
+}

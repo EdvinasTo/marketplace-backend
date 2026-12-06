@@ -65,6 +65,7 @@ func main() {
 	api.GET("/auth/me", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), authHandler.Me)
 	api.GET("/promotions", promotionHandler.List)
 	api.GET("/promotions/:id", promotionHandler.GetByID)
+	api.GET("/products/cart", productHandler.Cart)
 	api.GET("/products", productHandler.List)
 	api.GET("/products/:id", productHandler.GetByID)
 	api.GET("/categories", categoryHandler.List)

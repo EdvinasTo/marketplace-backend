@@ -41,6 +41,7 @@ type Page struct {
 
 type productRepository interface {
 	List(context.Context, ListOptions) ([]Product, int64, error)
+	FindByIDs(context.Context, []uuid.UUID) ([]Product, error)
 	FindByID(context.Context, uuid.UUID) (Product, error)
 }
 
@@ -172,4 +173,12 @@ func (s *Service) GetByID(ctx context.Context, id uuid.UUID) (Product, error) {
 		return Product{}, fmt.Errorf("get product: %w", err)
 	}
 	return item, nil
+}
+
+func (s *Service) GetByIDs(ctx context.Context, ids []uuid.UUID) ([]Product, error) {
+	products, err := s.repository.FindByIDs(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("get products by IDs: %w", err)
+	}
+	return products, nil
 }
