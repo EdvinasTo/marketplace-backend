@@ -33,5 +33,8 @@ func main() {
 	if err := seeds.SeedProducts(context.Background(), db); err != nil {
 		log.Fatalf("seed products: %v", err)
 	}
-	log.Println("Promotions, categories, regions, platforms, and products seeded")
+	if err := seeds.SeedDigitalKeys(context.Background(), db); err != nil {
+		log.Fatalf("seed digital keys: %v", err)
+	}
+	log.Println("Promotions, categories, regions, platforms, products, and digital keys seeded")
 }
