@@ -171,3 +171,19 @@ Added Region and Platform entities with UUID keys and 50-character names, plus P
 ## Codex response
 
 Extended product list filters with `platform`/`platforms` and `region`/`regions` UUID query parameters. Like categories, each accepts repeated values or comma-separated UUIDs; selected IDs within a filter are ORed, while category, platform, and region filters combine with AND. Invalid UUIDs return a bad request through the existing option validation. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (catalog endpoints)
+
+> create a shared response dto to fetch categories, platforms, regions. response body should contain ID and Name. Create 3 GET endpoints /api/v1/categories, /api/v1/platforms, /api/v1/regions. Do not return entity directly. each endpoint on success should return HTTP status ok with shared response dto. call it CatalogItemResponse. response should be sorted by name A-Z.
+
+## Codex response
+
+Added the shared `CatalogItemResponse` DTO and catalog repository, service, and handler. The three GET endpoints return only `id` and `name`, ordered by name ascending with ID as a deterministic tie-breaker, and are registered under `/api/v1`. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (move catalog layers)
+
+> move each handler, service to appropriate entity folder. for shared dto create internal/shared/dto folder in which you should put catalog_item_response.go. nothing else goes into that folder for now.
+
+## Codex response
+
+Moved category, platform, and region handlers, services, and repositories into their matching `internal/<entity>` packages. Moved `CatalogItemResponse` to `internal/shared/dto/catalog_item_response.go` and updated API wiring to construct each feature separately. The shared DTO folder contains only that DTO file. Ran `gofmt` and `git diff --check`; tests were not run.

@@ -11,8 +11,11 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/EdvinasTo/marketplace-backend/internal/auth"
+	"github.com/EdvinasTo/marketplace-backend/internal/category"
+	"github.com/EdvinasTo/marketplace-backend/internal/platform"
 	"github.com/EdvinasTo/marketplace-backend/internal/product"
 	"github.com/EdvinasTo/marketplace-backend/internal/promotions"
+	"github.com/EdvinasTo/marketplace-backend/internal/region"
 	"github.com/EdvinasTo/marketplace-backend/internal/user"
 )
 
@@ -30,6 +33,9 @@ func main() {
 	}
 
 	userRepository := user.NewRepository(db)
+	categoryHandler := category.NewHandler(category.NewService(category.NewRepository(db)))
+	platformHandler := platform.NewHandler(platform.NewService(platform.NewRepository(db)))
+	regionHandler := region.NewHandler(region.NewService(region.NewRepository(db)))
 	promotionHandler := promotions.NewHandler(promotions.NewService(promotions.NewRepository(db)))
 	productHandler := product.NewHandler(product.NewService(product.NewRepository(db)))
 	authHandler := auth.NewHandler(auth.NewService(
@@ -59,6 +65,9 @@ func main() {
 	api.GET("/auth/me", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), authHandler.Me)
 	api.GET("/promotions", promotionHandler.List)
 	api.GET("/products", productHandler.List)
+	api.GET("/categories", categoryHandler.List)
+	api.GET("/platforms", platformHandler.List)
+	api.GET("/regions", regionHandler.List)
 
 	port := os.Getenv("APP_PORT")
 
