@@ -23,6 +23,10 @@ func (s stubPromotionRepository) FindVisible(context.Context, time.Time) ([]Prom
 	return s.items, s.err
 }
 
+func (s stubPromotionRepository) FindByID(context.Context, uuid.UUID) (Promotion, error) {
+	return Promotion{}, s.err
+}
+
 func testPromotion(title string, startsAt, endsAt time.Time) Promotion {
 	discount := 15.0
 

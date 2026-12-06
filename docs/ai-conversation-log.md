@@ -203,3 +203,27 @@ Added `discountedPrice` alongside `price` in ProductResponse and its JSON serial
 ## Codex response
 
 Changed product category, region, and platform response slices to use `internal/shared/dto.CatalogItemResponse`, updated product handler mapping and removed the redundant local response types. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (homepage promotion banner)
+
+> in frontend homepage create a banner. banner consists of promotion images. by default the left most image is extended and takes up 58 percent of the width, each of the remaining images take up 14 percent of the width. these images can be extended by clicking them, then the extended retracts and the current expands. Percentages remain the same (14,14,58,14) if the third image was clicked on. homepage calls /api/v1/promotions to fetch them. just to be clear whichever image is selected it becomes extended, the previous one retracts
+
+## Codex response
+
+Added a promotion banner component that fetches promotions through the shared Axios client, initially expands the leftmost item, and animates the selected item to 58% while the other three remain 14% each. Clicking a different image updates the expanded panel. The homepage now displays the Eneba logo, signed-in message, welcome heading, and banner. The banner displays up to four promotions, with a responsive width allocation when fewer are returned. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (reduce banner promotion fields)
+
+> for homepage banner we only need these fields: Id, Title, imageURL, subtitle, buttontext. I'll need the full promotion object when visiting promotion page. but for that i'll call a separate endpoint. for now you can remove other fields. also when promotion is retracted dont display it's title. also clean up unused scss styles.
+
+## Codex response
+
+Reduced the homepage promotion type to `id`, `title`, `imageUrl`, `subtitle`, and `buttonText`. Removed the retracted panel's visible title and deleted unused SCSS for the collapsed title, description, discount code, and eyebrow. Ran `git diff --check`; frontend build and tests were not run.
+
+## User prompt (promotion list and detail endpoints)
+
+> Update existing GET promotions endpoint to return only these fields: id, title, subtitle, imageUrl, buttonText. Additionally create a separate GET api/v1/promotions/{id: uuid} endpoint to fetch everything (all fields that were in the initial GET /api/v1/promotions response) about that specific promotion. on success return http ok
+
+## Codex response
+
+Changed `GET /api/v1/promotions` to return only ID, title, subtitle, image URL, and button text. Added `GET /api/v1/promotions/:id`, parsing the path value as a UUID and returning the full promotion response DTO on success. Invalid UUIDs return 400, missing IDs return 404, and database failures return 500. Updated existing repository stubs to satisfy the expanded service interface. Ran `gofmt` and `git diff --check`; tests were not run.

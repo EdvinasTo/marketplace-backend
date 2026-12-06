@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -22,6 +23,14 @@ func (r *Repository) FindVisible(ctx context.Context, at time.Time) ([]Promotion
 		return nil, fmt.Errorf("find visible promotions: %w", err)
 	}
 
+	return result, nil
+}
+
+func (r *Repository) FindByID(ctx context.Context, id uuid.UUID) (Promotion, error) {
+	var result Promotion
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&result).Error; err != nil {
+		return Promotion{}, fmt.Errorf("find promotion by ID: %w", err)
+	}
 	return result, nil
 }
 

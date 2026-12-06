@@ -20,6 +20,10 @@ func (r *servicePromotionRepository) FindVisible(_ context.Context, at time.Time
 	return r.items, r.err
 }
 
+func (r *servicePromotionRepository) FindByID(context.Context, uuid.UUID) (Promotion, error) {
+	return Promotion{}, r.err
+}
+
 func TestServiceListVisiblePassesCurrentTimeAndReturnsPromotions(t *testing.T) {
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 
