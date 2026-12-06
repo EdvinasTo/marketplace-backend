@@ -187,3 +187,19 @@ Added the shared `CatalogItemResponse` DTO and catalog repository, service, and 
 ## Codex response
 
 Moved category, platform, and region handlers, services, and repositories into their matching `internal/<entity>` packages. Moved `CatalogItemResponse` to `internal/shared/dto/catalog_item_response.go` and updated API wiring to construct each feature separately. The shared DTO folder contains only that DTO file. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (discounted product price)
+
+> Update the existing ProductResponse dto by adding a discountedPrice field. if discount is 0 or null discounted price should be equal to the original price. (in response keep both price and discountedPrice)
+
+## Codex response
+
+Added `discountedPrice` alongside `price` in ProductResponse and its JSON serialization. The handler computes it using shopspring/decimal and rounds the discounted amount to two decimal places; nil or zero discounts keep the original price. Ran `gofmt` and `git diff --check`; tests were not run.
+
+## User prompt (reuse shared catalog item DTO)
+
+> replace RegionResponse, PlatformResponse, CategoryResponse with shared CatalogItemResponse which already is defined in internal/shared/dto. remove unused RegionResponse, PlatformResponse, CategoryResponse
+
+## Codex response
+
+Changed product category, region, and platform response slices to use `internal/shared/dto.CatalogItemResponse`, updated product handler mapping and removed the redundant local response types. Ran `gofmt` and `git diff --check`; tests were not run.

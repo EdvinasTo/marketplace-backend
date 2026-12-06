@@ -4,8 +4,10 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/EdvinasTo/marketplace-backend/internal/product/dto"
+	productdto "github.com/EdvinasTo/marketplace-backend/internal/product/dto"
+	shareddto "github.com/EdvinasTo/marketplace-backend/internal/shared/dto"
 	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
 )
 
 type productService interface {
@@ -30,33 +32,41 @@ func (h *Handler) List(c *gin.Context) {
 		c.Status(http.StatusInternalServerError)
 		return
 	}
-	items := make([]dto.ProductResponse, 0, len(page.Products))
+	items := make([]productdto.ProductResponse, 0, len(page.Products))
 	for _, product := range page.Products {
-		categories := make([]dto.CategoryResponse, 0, len(product.Categories))
+		categories := make([]shareddto.CatalogItemResponse, 0, len(product.Categories))
 		for _, category := range product.Categories {
-			categories = append(categories, dto.CategoryResponse{ID: category.ID, Name: category.Name})
+			categories = append(categories, shareddto.CatalogItemResponse{ID: category.ID, Name: category.Name})
 		}
-		regions := make([]dto.RegionResponse, 0, len(product.Regions))
+		regions := make([]shareddto.CatalogItemResponse, 0, len(product.Regions))
 		for _, region := range product.Regions {
-			regions = append(regions, dto.RegionResponse{ID: region.ID, Name: region.Name})
+			regions = append(regions, shareddto.CatalogItemResponse{ID: region.ID, Name: region.Name})
 		}
-		platforms := make([]dto.PlatformResponse, 0, len(product.Platforms))
+		platforms := make([]shareddto.CatalogItemResponse, 0, len(product.Platforms))
 		for _, platform := range product.Platforms {
-			platforms = append(platforms, dto.PlatformResponse{ID: platform.ID, Name: platform.Name})
+			platforms = append(platforms, shareddto.CatalogItemResponse{ID: platform.ID, Name: platform.Name})
 		}
-		items = append(items, dto.ProductResponse{
-			ID:         product.ID,
-			Name:       product.Name,
-			ImageURL:   product.ImageURL,
-			Type:       string(product.Type),
-			Price:      product.Price,
-			Discount:   product.Discount,
-			Categories: categories,
-			Regions:    regions,
-			Platforms:  platforms,
+		discountedPrice := product.Price
+		if product.Discount != nil && *product.Discount > 0 {
+			discountRate := decimal.NewFromFloat(*product.Discount)
+			discountedPrice = product.Price.Mul(
+				decimal.NewFromInt(100).Sub(discountRate),
+			).Div(decimal.NewFromInt(100)).Round(2)
+		}
+		items = append(items, productdto.ProductResponse{
+			ID:              product.ID,
+			Name:            product.Name,
+			ImageURL:        product.ImageURL,
+			Type:            string(product.Type),
+			Price:           product.Price,
+			DiscountedPrice: discountedPrice,
+			Discount:        product.Discount,
+			Categories:      categories,
+			Regions:         regions,
+			Platforms:       platforms,
 		})
 	}
-	c.JSON(http.StatusOK, dto.ProductPageResponse{
+	c.JSON(http.StatusOK, productdto.ProductPageResponse{
 		Items: items, Page: page.Page, Limit: page.Limit, Total: page.Total, TotalPages: page.TotalPages,
 	})
 }
