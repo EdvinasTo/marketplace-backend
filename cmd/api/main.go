@@ -88,7 +88,7 @@ func main() {
 	api.GET("/platforms", platformHandler.List)
 	api.GET("/regions", regionHandler.List)
 
-	port := os.Getenv("APP_PORT")
+	port := os.Getenv("PORT")
 
 	logger.Info("Starting server", "port", port)
 
