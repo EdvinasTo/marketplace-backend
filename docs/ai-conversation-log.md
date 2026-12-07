@@ -427,3 +427,43 @@ Moved checkout persistence into entity repositories for orders, payments, order 
 ## Codex response
 
 Updated user and order user IDs, repository/service parameters, auth context identity, token creation input, and the current-user response DTO to use `uuid.UUID`. JWT `sub` remains a string only at the JWT wire boundary; middleware parses it into a UUID before passing it through the application. Updated auth fixtures to use valid UUIDs. Reviewed internal entity UUID fields and references; `git diff --check` passes. Tests were not run.
+
+## User prompt (cart quantity selection)
+
+> in frontend cart page in the cartcard create quantity selection. its just a basic - {digit} + layout. this is slightly to the left of the price. product count also increases/decreases the same with total amount. the amount doesnt change on the cartcard (it displays unit price)
+
+## Codex response
+
+Added per-product quantity controls to cart cards and persisted quantities in local storage alongside the cart IDs. The cart summary product count and total now scale with quantity, while each card continues to show the single unit price. Quantity cannot go below one; the existing remove button removes the item. `git diff --check` passes; tests were not run.
+
+## User prompt (frontend checkout flow)
+
+> in frontend create checkout functionality. checkout can only authorized users. if unauthorized user tries to check out either in cart or in product page a dialog should popup saying that in order to checkout he must login, if doesnt have a account to register. they should navigate them either to login or to register. if user is authorized he can checkout through cart or product page (in reality checkout in product page should redirect to the cart where he will be able to checkout). when user presses to checkout a dialog pops up saying that it's payment simulation and to select if payment should succeed or not. then it should call /api.v1/checkout where backend should handle it. after a purchase a snackbar should pop up indicating if operation was successful or not
+
+## Codex response
+
+Added a shared checkout dialog for guest login/register prompts and simulated payment choices. Guest checkout attempts from the cart or product page now show login and register links. Signed-in users selecting Purchase on a product page have that product added and are redirected to the cart. Cart checkout posts product IDs, quantities, and the selected simulated result to `/checkout` through the configured `/api/v1` API base URL. Successful purchases clear the cart; the cart shows success or backend failure in a snackbar. `git diff --check` passes; tests were not run.
+
+## User prompt (checkout dialog styling)
+
+> make purchase dialog visually better looking, we don't meed cancel instead of that use x icon at the top right corner. buttons should be placed vertically to one another side by side
+
+## Codex response
+
+Improved the payment dialog with a purple gradient panel, payment icon, and clearer typography. Replaced the Cancel control with a top-right close icon and stacked the action buttons vertically. `git diff --check` passes; tests were not run.
+
+## User prompt (list authenticated user orders)
+
+> in the backend create GET api/v1/user/()/orders endpoint to fetch all of the users orders it should return array of this: date (mm/dd/yyyy, hour:min AM or PM), status, and total amount with http status ok this endpoint is for authorized users only
+
+## Codex response
+
+Added authenticated `GET /api/v1/user/orders`. It derives the user UUID from the validated JWT context, queries only that user’s orders through the order repository, and returns a JSON array with date formatted as `MM/DD/YYYY, hh:mm AM/PM`, status, and numeric total amount. Results are ordered newest first; an empty result is `[]`. `gofmt` and `git diff --check` pass; tests were not run.
+
+## User prompt (checkout pending-order retries)
+
+> Change checkout logic so that one checkout creates one order with status Pending and its order items, then creates a payment attempt with status Pending. If payment fails, update only the payment status to Failed, keep the order Pending and do not assign digital keys. If payment succeeds, update the payment to Succeeded, assign the digital keys and mark the order Completed. When the customer retries payment, reuse the existing order and its items, create a new payment record linked to that same order, and do not create another order. if payment failed we set order to pending when user rertries using the same checkout endpoint it checks if there are pending orders and continues from there. no new endpoint needed its the same checkout endpoint
+
+## Codex response
+
+Changed checkout to create new orders and order items as Pending, then create a Pending payment attempt. Failed attempts are updated to Failed and committed while the order stays Pending and no keys are assigned. Retries find the user’s latest Pending order, verify the submitted product quantities match its saved items, and create another payment attempt for that same order. Successful attempts mark keys sold, update payment to Succeeded, and mark the order Completed. Added repository methods for pending-order lookup, order/payment status updates, and loading saved order items. `gofmt` and `git diff --check` pass; tests were not run.

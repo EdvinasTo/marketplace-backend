@@ -38,7 +38,7 @@ func (h *Handler) Checkout(c *gin.Context) {
 	switch {
 	case err == nil:
 		c.Status(http.StatusOK)
-	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrProductNotFound), errors.Is(err, ErrInsufficientKeys), errors.Is(err, ErrPaymentFailed):
+	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrProductNotFound), errors.Is(err, ErrInsufficientKeys), errors.Is(err, ErrPaymentFailed), errors.Is(err, ErrPendingOrderMismatch):
 		c.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 	case errors.Is(err, ErrUserNotFound):
 		c.Status(http.StatusNotFound)

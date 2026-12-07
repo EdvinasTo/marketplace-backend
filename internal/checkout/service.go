@@ -18,11 +18,12 @@ import (
 )
 
 var (
-	ErrInvalidRequest   = errors.New("products and isSuccessful are required; product IDs must be valid and quantities must be positive")
-	ErrProductNotFound  = errors.New("one or more products do not exist")
-	ErrInsufficientKeys = errors.New("not enough available digital keys for the requested products")
-	ErrPaymentFailed    = errors.New("payment failed")
-	ErrUserNotFound     = errors.New("user not found")
+	ErrInvalidRequest       = errors.New("products and isSuccessful are required; product IDs must be valid and quantities must be positive")
+	ErrProductNotFound      = errors.New("one or more products do not exist")
+	ErrInsufficientKeys     = errors.New("not enough available digital keys for the requested products")
+	ErrPaymentFailed        = errors.New("payment failed")
+	ErrUserNotFound         = errors.New("user not found")
+	ErrPendingOrderMismatch = errors.New("pending order does not match the requested products")
 )
 
 type Service struct {
@@ -43,6 +44,7 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, request dto.Ch
 	}
 
 	paymentSucceeded := *request.IsSuccessful
+	paymentFailed := false
 	transactionErr := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		userRepository := user.NewRepository(tx)
 		productRepository := product.NewRepository(tx)
@@ -59,84 +61,103 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, request dto.Ch
 			return ErrUserNotFound
 		}
 
-		productIDs := make([]uuid.UUID, 0, len(items))
-		for _, item := range items {
-			productIDs = append(productIDs, item.productID)
-		}
-		products, err := productRepository.FindByIDs(ctx, productIDs)
+		purchaseOrder, err := orderRepository.FindLatestPendingByUserID(ctx, userID)
 		if err != nil {
-			return fmt.Errorf("load checkout products: %w", err)
-		}
-		productsByID := make(map[uuid.UUID]product.Product, len(products))
-		for _, item := range products {
-			productsByID[item.ID] = item
-		}
-		if len(productsByID) != len(items) {
-			return ErrProductNotFound
+			return err
 		}
 
+		var purchaseItems []orderitem.OrderItem
+		if purchaseOrder == nil {
+			productIDs := make([]uuid.UUID, 0, len(items))
+			for _, item := range items {
+				productIDs = append(productIDs, item.productID)
+			}
+			products, err := productRepository.FindByIDs(ctx, productIDs)
+			if err != nil {
+				return fmt.Errorf("load checkout products: %w", err)
+			}
+			productsByID := make(map[uuid.UUID]product.Product, len(products))
+			for _, item := range products {
+				productsByID[item.ID] = item
+			}
+			if len(productsByID) != len(items) {
+				return ErrProductNotFound
+			}
+
+			totalAmount := decimal.Zero
+			unitPrices := make(map[uuid.UUID]decimal.Decimal, len(items))
+			for _, line := range items {
+				unitPrice := discountedUnitPrice(productsByID[line.productID])
+				unitPrices[line.productID] = unitPrice
+				totalAmount = totalAmount.Add(unitPrice.Mul(decimal.NewFromInt(int64(line.quantity))))
+			}
+
+			purchaseOrder = &order.Order{
+				UserID:      userID,
+				TotalAmount: totalAmount,
+				Status:      order.StatusPending,
+			}
+			if err := orderRepository.Create(ctx, purchaseOrder); err != nil {
+				return err
+			}
+			for _, line := range items {
+				purchasedProduct := productsByID[line.productID]
+				purchaseItem := orderitem.OrderItem{
+					ProductID:   line.productID,
+					OrderID:     purchaseOrder.ID,
+					ProductName: purchasedProduct.Name,
+					UnitPrice:   unitPrices[line.productID],
+					Quantity:    line.quantity,
+				}
+				if err := orderItemRepository.Create(ctx, &purchaseItem); err != nil {
+					return err
+				}
+				purchaseItems = append(purchaseItems, purchaseItem)
+			}
+		} else {
+			purchaseItems, err = orderItemRepository.FindByOrderID(ctx, purchaseOrder.ID)
+			if err != nil {
+				return err
+			}
+			if len(purchaseItems) == 0 || !requestMatchesOrderItems(items, purchaseItems) {
+				return ErrPendingOrderMismatch
+			}
+		}
+
+		paymentAttempt := payment.Payment{OrderID: purchaseOrder.ID, Status: payment.StatusPending}
+		if err := paymentRepository.Create(ctx, &paymentAttempt); err != nil {
+			return err
+		}
+
+		if !paymentSucceeded {
+			if err := paymentRepository.UpdateStatus(ctx, paymentAttempt.ID, payment.StatusFailed); err != nil {
+				return err
+			}
+			paymentFailed = true
+			return nil
+		}
+
+		productIDs := make([]uuid.UUID, 0, len(purchaseItems))
+		for _, item := range purchaseItems {
+			productIDs = append(productIDs, item.ProductID)
+		}
 		availableKeys, err := digitalKeyRepository.LockAvailableByProductIDs(ctx, productIDs)
 		if err != nil {
 			return err
 		}
-		keysByProduct := make(map[uuid.UUID][]digitalkey.DigitalKey, len(items))
+		keysByProduct := make(map[uuid.UUID][]digitalkey.DigitalKey, len(purchaseItems))
 		for _, key := range availableKeys {
 			keysByProduct[key.ProductID] = append(keysByProduct[key.ProductID], key)
 		}
-		for _, item := range items {
-			if len(keysByProduct[item.productID]) < item.quantity {
+		for _, item := range purchaseItems {
+			if len(keysByProduct[item.ProductID]) < item.Quantity {
 				return ErrInsufficientKeys
 			}
 		}
-
-		statusOrder := order.StatusFailed
-		statusPayment := payment.StatusFailed
-		if paymentSucceeded {
-			statusOrder = order.StatusCompleted
-			statusPayment = payment.StatusSucceeded
-		}
-
-		totalAmount := decimal.Zero
-		unitPrices := make(map[uuid.UUID]decimal.Decimal, len(items))
-		for _, line := range items {
-			unitPrice := discountedUnitPrice(productsByID[line.productID])
-			unitPrices[line.productID] = unitPrice
-			totalAmount = totalAmount.Add(unitPrice.Mul(decimal.NewFromInt(int64(line.quantity))))
-		}
-
-		purchaseOrder := order.Order{
-			UserID:      userID,
-			TotalAmount: totalAmount,
-			Status:      statusOrder,
-		}
-		if err := orderRepository.Create(ctx, &purchaseOrder); err != nil {
-			return err
-		}
-
-		transaction := payment.Payment{OrderID: purchaseOrder.ID, Status: statusPayment}
-		if err := paymentRepository.Create(ctx, &transaction); err != nil {
-			return err
-		}
-
-		for _, line := range items {
-			purchasedProduct := productsByID[line.productID]
-			purchaseItem := orderitem.OrderItem{
-				ProductID:   line.productID,
-				OrderID:     purchaseOrder.ID,
-				ProductName: purchasedProduct.Name,
-				UnitPrice:   unitPrices[line.productID],
-				Quantity:    line.quantity,
-			}
-			if err := orderItemRepository.Create(ctx, &purchaseItem); err != nil {
-				return err
-			}
-
-			if !paymentSucceeded {
-				continue
-			}
-			keys := keysByProduct[line.productID][:line.quantity]
+		for _, item := range purchaseItems {
+			keys := keysByProduct[item.ProductID][:item.Quantity]
 			for _, key := range keys {
-				updated, err := digitalKeyRepository.MarkSold(ctx, key.ID, purchaseItem.ID)
+				updated, err := digitalKeyRepository.MarkSold(ctx, key.ID, item.ID)
 				if err != nil {
 					return err
 				}
@@ -144,17 +165,39 @@ func (s *Service) Checkout(ctx context.Context, userID uuid.UUID, request dto.Ch
 					return ErrInsufficientKeys
 				}
 			}
-			keysByProduct[line.productID] = keysByProduct[line.productID][line.quantity:]
+			keysByProduct[item.ProductID] = keysByProduct[item.ProductID][item.Quantity:]
+		}
+		if err := paymentRepository.UpdateStatus(ctx, paymentAttempt.ID, payment.StatusSucceeded); err != nil {
+			return err
+		}
+		if err := orderRepository.UpdateStatus(ctx, purchaseOrder.ID, order.StatusCompleted); err != nil {
+			return err
 		}
 		return nil
 	})
 	if transactionErr != nil {
 		return transactionErr
 	}
-	if !paymentSucceeded {
+	if paymentFailed {
 		return ErrPaymentFailed
 	}
 	return nil
+}
+
+func requestMatchesOrderItems(requested []requestedProduct, orderItems []orderitem.OrderItem) bool {
+	quantities := make(map[uuid.UUID]int, len(orderItems))
+	for _, item := range orderItems {
+		quantities[item.ProductID] += item.Quantity
+	}
+	if len(quantities) != len(requested) {
+		return false
+	}
+	for _, item := range requested {
+		if quantities[item.productID] != item.quantity {
+			return false
+		}
+	}
+	return true
 }
 
 func normalizeRequest(request dto.CheckoutRequest) ([]requestedProduct, error) {

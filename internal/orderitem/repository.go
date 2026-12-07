@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
@@ -18,4 +19,12 @@ func (r *Repository) Create(ctx context.Context, item *OrderItem) error {
 		return fmt.Errorf("create order item: %w", err)
 	}
 	return nil
+}
+
+func (r *Repository) FindByOrderID(ctx context.Context, orderID uuid.UUID) ([]OrderItem, error) {
+	var items []OrderItem
+	if err := r.db.WithContext(ctx).Where("order_id = ?", orderID).Order("id ASC").Find(&items).Error; err != nil {
+		return nil, fmt.Errorf("find order items: %w", err)
+	}
+	return items, nil
 }
