@@ -531,3 +531,11 @@ Persisted the access token in local storage and restore the authenticated user b
 ## Codex response
 
 Updated product search to match case-insensitive partial names and use PostgreSQL `pg_trgm` word similarity for small spelling mistakes. Added a trigram GIN index migration and search relevance ordering, while retaining the existing filtering, pagination and selected sort as tie-breakers. `git diff --check` passes; tests were not run.
+
+## User prompt (frontend and backend READMEs)
+
+> create readmes for both frontend and backend. explain the project, how to run it, how to run migrations, architecture, technologies used, seed instructions and env variables and how to get them
+
+## Codex response
+
+Replaced the frontend's Vite starter README with project setup, npm commands, architecture, technologies and `VITE_API_BASE_URL` guidance. Added a backend README covering the app, Go/PostgreSQL setup, Docker Compose, migration CLI usage, seed order, architecture, technologies, API routes, and all environment variables with local values or sourcing guidance. `git diff --check` passes; application tests were not run.
