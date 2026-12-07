@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
@@ -27,6 +28,12 @@ func (r *Repository) List(ctx context.Context, options ListOptions) ([]Product, 
 	listQuery := buildProductQuery(r.db.WithContext(ctx), options)
 
 	var result []Product
+	if options.Search != "" {
+		pattern := productSearchPattern(options.Search)
+		listQuery = listQuery.
+			Order(gorm.Expr(`CASE WHEN lower(products.name) = lower(?) THEN 0 WHEN lower(products.name) LIKE ? ESCAPE '\' THEN 1 ELSE 2 END`, options.Search, pattern)).
+			Order(gorm.Expr("word_similarity(lower(?), lower(products.name)) DESC", options.Search))
+	}
 	if err := listQuery.
 		Preload("Regions").
 		Order(productOrder(options)).
@@ -83,7 +90,11 @@ func (r *Repository) FindByIDs(ctx context.Context, ids []uuid.UUID) ([]Product,
 func buildProductQuery(db *gorm.DB, options ListOptions) *gorm.DB {
 	query := db.Model(&Product{})
 	if options.Search != "" {
-		query = query.Where("products.name ILIKE ?", "%"+options.Search+"%")
+		query = query.Where(
+			`(lower(products.name) LIKE ? ESCAPE '\' OR lower(products.name) %> lower(?))`,
+			productSearchPattern(options.Search),
+			options.Search,
+		)
 	}
 	if len(options.CategoryIDs) > 0 {
 		categoryProducts := db.Session(&gorm.Session{NewDB: true}).
@@ -110,6 +121,11 @@ func buildProductQuery(db *gorm.DB, options ListOptions) *gorm.DB {
 		query = query.Where("products.discount IS NOT NULL AND products.discount > 0")
 	}
 	return query
+}
+
+func productSearchPattern(search string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(search)
+	return "%" + escaped + "%"
 }
 
 func productOrder(options ListOptions) string {

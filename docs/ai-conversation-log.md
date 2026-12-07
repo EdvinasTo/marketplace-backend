@@ -491,3 +491,43 @@ Added authenticated `GET /api/v1/orders/:id`. The order lookup is scoped to the 
 ## Codex response
 
 Added each order’s UUID as the `id` field in the `GET /api/v1/orders` response DTO and service mapping. `gofmt` and `git diff --check` pass; tests were not run.
+
+## User prompt (frontend orders page)
+
+> create orders page in the frontend, it should only be accessible to authorized users. in this page we should have a table with these columns: date, status, total amount, there also should be a column without a title for details action.
+
+## Codex response
+
+Added an authenticated orders page with Date, Status, and Total amount columns plus an unlabeled details-action column. The profile menu now links to Orders. Selecting a row’s details action opens an order details page that fetches payments, items and digital keys from the existing order detail endpoint. Both orders routes redirect guests to login. `git diff --check` passes; tests were not run.
+
+## User prompt (split orders pages into components)
+
+> separate pages into smaller more manageable components. Orders page, move Table into separate file, Order Details Page: move order summary, order items, payment attempts sections into 3 distinct components
+
+## Codex response
+
+Extracted the orders table into `OrdersTable` and the order detail summary, items, and payment attempts into separate components. Each component has its own TSX, constants, logic, and SCSS module files; the pages now focus on fetching, navigation, and page states. `git diff --check` passes; tests were not run.
+
+## User prompt (shared price formatting utility)
+
+> move formatProductPrice into shared utils, so we wouldnt need to import and then immedeately export it again. use the shared util directly, delete unused logic.ts files. for example there was logic.ts file which exported nothing
+
+## Codex response
+
+Moved `formatProductPrice` to `src/utils/format-product-price.ts` and changed each consumer to import it directly. Removed the component logic files that only re-exported the helper, the empty PaymentAttempts logic file, and the now-unused ProductCard currency constants file. Kept logic files that still contain page/component behavior. `git diff --check` passes; tests were not run.
+
+## User prompt (restore login on refresh)
+
+> fix the problem where on refresh user gets logged out even though token is still valid
+
+## Codex response
+
+Persisted the access token in local storage and restore the authenticated user by calling `/auth/me` during application startup. The router waits for session restoration before rendering protected routes, so a valid token survives refresh and an expired or invalid token is cleared. Logout and failed authentication clear the persisted token. Added a centered session-restoration spinner. `git diff --check` passes; tests were not run.
+
+## User prompt (fuzzy case-insensitive product search)
+
+> Improve the existing product search functionality so that it supports partial product names and tolerates minor spelling mistakes. search should be case insensitive
+
+## Codex response
+
+Updated product search to match case-insensitive partial names and use PostgreSQL `pg_trgm` word similarity for small spelling mistakes. Added a trigram GIN index migration and search relevance ordering, while retaining the existing filtering, pagination and selected sort as tie-breakers. `git diff --check` passes; tests were not run.
