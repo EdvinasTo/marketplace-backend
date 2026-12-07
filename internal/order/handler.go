@@ -2,6 +2,7 @@ package order
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/EdvinasTo/marketplace-backend/internal/auth"
@@ -12,6 +13,31 @@ import (
 
 type orderService interface {
 	ListUserOrders(context.Context, uuid.UUID) ([]dto.OrderResponse, error)
+	GetDetails(context.Context, uuid.UUID, uuid.UUID) (dto.OrderDetailsResponse, error)
+}
+
+func (h *Handler) GetByID(c *gin.Context) {
+	orderID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	userID, ok := auth.CurrentUserID(c)
+	if !ok || userID == uuid.Nil {
+		c.Status(http.StatusUnauthorized)
+		return
+	}
+
+	response, err := h.service.GetDetails(c.Request.Context(), orderID, userID)
+	if err != nil {
+		if errors.Is(err, ErrOrderNotFound) {
+			c.Status(http.StatusNotFound)
+			return
+		}
+		c.Status(http.StatusInternalServerError)
+		return
+	}
+	c.JSON(http.StatusOK, response)
 }
 
 type Handler struct {

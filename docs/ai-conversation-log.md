@@ -467,3 +467,27 @@ Added authenticated `GET /api/v1/user/orders`. It derives the user UUID from the
 ## Codex response
 
 Changed checkout to create new orders and order items as Pending, then create a Pending payment attempt. Failed attempts are updated to Failed and committed while the order stays Pending and no keys are assigned. Retries find the user’s latest Pending order, verify the submitted product quantities match its saved items, and create another payment attempt for that same order. Successful attempts mark keys sold, update payment to Succeeded, and mark the order Completed. Added repository methods for pending-order lookup, order/payment status updates, and loading saved order items. `gofmt` and `git diff --check` pass; tests were not run.
+
+## User prompt (order detail endpoint)
+
+> create GET /api/v1/orders/{id: uuid} to fetch order details/ response should contain this: array of payments (status, createdAt (the same format as with orders)), array of order items (title, quantity, unit price, should also contain an array of digital keys), total amount, status, created_at. should return this response body and http status ok. this endpoint is for authorized users only
+
+## Codex response
+
+Added authenticated `GET /api/v1/orders/:id`. The order lookup is scoped to the JWT user, so other users’ order IDs return 404. The response includes payment attempts with formatted creation dates, saved order items with title, quantity, numeric unit price and associated digital keys, plus total amount, order status and formatted `created_at`. Data is loaded through the order, payment, order item and digital key repositories. `gofmt` and `git diff --check` pass; tests were not run.
+
+## User prompt (order detail endpoint)
+
+> create GET /api/v1/orders/{id: uuid} to fetch order details/ response should contain this: array of payments (status, createdAt (the same format as with orders)), array of order items (title, quantity, unit price, should also contain an array of digital keys), total amount, status, created_at. should return this response body and http status ok. this endpoint is for authorized users only
+
+## Codex response
+
+Added authenticated `GET /api/v1/orders/:id`. The order lookup is scoped to the JWT user, so another user’s order ID returns 404. The response includes payment attempts with formatted creation dates, saved order items with title, quantity, numeric unit price and associated digital keys, plus total amount, order status and formatted `created_at`. Data is loaded through the order, payment, order item and digital key repositories. `gofmt` and `git diff --check` pass; tests were not run.
+
+## User prompt (include order IDs in order list)
+
+> GET /api/v1/orders also returns order ID forgot to mention that
+
+## Codex response
+
+Added each order’s UUID as the `id` field in the `GET /api/v1/orders` response DTO and service mapping. `gofmt` and `git diff --check` pass; tests were not run.

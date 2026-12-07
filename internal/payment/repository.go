@@ -31,3 +31,14 @@ func (r *Repository) UpdateStatus(ctx context.Context, id uuid.UUID, status Stat
 	}
 	return nil
 }
+
+func (r *Repository) FindByOrderID(ctx context.Context, orderID uuid.UUID) ([]Payment, error) {
+	var items []Payment
+	if err := r.db.WithContext(ctx).
+		Where("order_id = ?", orderID).
+		Order("created_at DESC").
+		Find(&items).Error; err != nil {
+		return nil, fmt.Errorf("find payments by order ID: %w", err)
+	}
+	return items, nil
+}

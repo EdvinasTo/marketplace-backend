@@ -36,6 +36,18 @@ func (r *Repository) FindByUserID(ctx context.Context, userID uuid.UUID) ([]Orde
 	return items, nil
 }
 
+func (r *Repository) FindByIDAndUserID(ctx context.Context, id, userID uuid.UUID) (*Order, error) {
+	var item Order
+	err := r.db.WithContext(ctx).Where("id = ? AND user_id = ?", id, userID).First(&item).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("find order by ID and user: %w", err)
+	}
+	return &item, nil
+}
+
 func (r *Repository) FindLatestPendingByUserID(ctx context.Context, userID uuid.UUID) (*Order, error) {
 	var item Order
 	err := r.db.WithContext(ctx).

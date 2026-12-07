@@ -13,7 +13,11 @@ import (
 	"github.com/EdvinasTo/marketplace-backend/internal/auth"
 	"github.com/EdvinasTo/marketplace-backend/internal/category"
 	"github.com/EdvinasTo/marketplace-backend/internal/checkout"
+	"github.com/EdvinasTo/marketplace-backend/internal/digitalkey"
 	"github.com/EdvinasTo/marketplace-backend/internal/order"
+	orderservice "github.com/EdvinasTo/marketplace-backend/internal/order/service"
+	"github.com/EdvinasTo/marketplace-backend/internal/orderitem"
+	"github.com/EdvinasTo/marketplace-backend/internal/payment"
 	"github.com/EdvinasTo/marketplace-backend/internal/platform"
 	"github.com/EdvinasTo/marketplace-backend/internal/product"
 	"github.com/EdvinasTo/marketplace-backend/internal/promotions"
@@ -41,7 +45,12 @@ func main() {
 	promotionHandler := promotions.NewHandler(promotions.NewService(promotions.NewRepository(db)))
 	productHandler := product.NewHandler(product.NewService(product.NewRepository(db)))
 	checkoutHandler := checkout.NewHandler(checkout.NewService(db))
-	orderHandler := order.NewHandler(order.NewService(order.NewRepository(db)))
+	orderHandler := order.NewHandler(orderservice.NewService(
+		order.NewRepository(db),
+		payment.NewRepository(db),
+		orderitem.NewRepository(db),
+		digitalkey.NewRepository(db),
+	))
 	authHandler := auth.NewHandler(auth.NewService(
 		userRepository,
 		os.Getenv("JWT_SECRET"),
@@ -69,6 +78,7 @@ func main() {
 	api.GET("/auth/me", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), authHandler.Me)
 	api.POST("/checkout", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), checkoutHandler.Checkout)
 	api.GET("/orders", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), orderHandler.ListUserOrders)
+	api.GET("/orders/:id", auth.AuthMiddleware(os.Getenv("JWT_SECRET")), orderHandler.GetByID)
 	api.GET("/promotions", promotionHandler.List)
 	api.GET("/promotions/:id", promotionHandler.GetByID)
 	api.GET("/products/cart", productHandler.Cart)

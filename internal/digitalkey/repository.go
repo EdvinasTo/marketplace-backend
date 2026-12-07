@@ -40,3 +40,17 @@ func (r *Repository) MarkSold(ctx context.Context, id, orderItemID uuid.UUID) (b
 	}
 	return result.RowsAffected == 1, nil
 }
+
+func (r *Repository) FindByOrderItemIDs(ctx context.Context, orderItemIDs []uuid.UUID) ([]DigitalKey, error) {
+	if len(orderItemIDs) == 0 {
+		return []DigitalKey{}, nil
+	}
+	var keys []DigitalKey
+	if err := r.db.WithContext(ctx).
+		Where("order_item_id IN ?", orderItemIDs).
+		Order("created_at ASC, id ASC").
+		Find(&keys).Error; err != nil {
+		return nil, fmt.Errorf("find digital keys by order items: %w", err)
+	}
+	return keys, nil
+}
